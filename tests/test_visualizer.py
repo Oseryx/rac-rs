@@ -36,10 +36,39 @@ class TestVisualizer(unittest.TestCase):
         viz = RobotVisualizer(arm, title="Test 2-DOF Arm")
 
         viz.sliders[0].set_val(45.0)
+        viz.sliders[1].set_val(-30.0)
         self.assertEqual(viz.sliders[0].val, 45.0)
+        self.assertEqual(viz.sliders[1].val, -30.0)
 
         viz.reset(None)
         self.assertEqual(viz.sliders[0].val, 0.0)
+        self.assertEqual(viz.sliders[1].val, 0.0)
+        self.assertAlmostEqual(viz.current_result.end_effector_pos[0], 1.8, places=4)
+
+    def test_toggle_frames_updates_visibility_and_button_label(self):
+        arm = get_preset("3dof_spatial")
+        viz = RobotVisualizer(arm, title="Test 3-DOF Arm")
+
+        self.assertTrue(viz.show_frames)
+        self.assertEqual(viz.btn_frames.label.get_text(), "Frames: ON")
+        self.assertGreater(len(viz.frame_lines_x[0].get_xdata()), 0)
+
+        viz.toggle_frames(None)
+        self.assertFalse(viz.show_frames)
+        self.assertEqual(viz.btn_frames.label.get_text(), "Frames: OFF")
+        self.assertEqual(len(viz.frame_lines_x[0].get_xdata()), 0)
+
+        viz.toggle_frames(None)
+        self.assertTrue(viz.show_frames)
+        self.assertEqual(viz.btn_frames.label.get_text(), "Frames: ON")
+
+    def test_zlim_supports_negative_reach_and_light_mode_renders(self):
+        arm = get_preset("stanford")
+        viz = RobotVisualizer(arm, title="Stanford Light", dark_mode=False)
+        z_min, z_max = viz.ax.get_zlim()
+        self.assertLess(z_min, 0.0)
+        self.assertGreater(z_max, 0.0)
+        viz.fig.canvas.draw()
 
 
 if __name__ == "__main__":

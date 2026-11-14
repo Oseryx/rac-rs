@@ -11,7 +11,6 @@ from typing import Any, List, Optional, Sequence, Union
 
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Button, Slider
-from mpl_toolkits.mplot3d import Axes3D  # noqa: F401
 
 from dh_kinematics import DHParam, KinematicsResult, forward_kinematics
 
@@ -62,6 +61,7 @@ class RobotVisualizer:
             self.card_color = "#1a1f2c"
             self.text_color = "#f1f5f9"
             self.grid_color = "#334155"
+            self.button_hover_color = "#334155"
             self.link_color = "#38bdf8"       # vibrant sky blue
             self.joint_color = "#f59e0b"      # warm amber
             self.base_color = "#94a3b8"       # slate
@@ -70,6 +70,7 @@ class RobotVisualizer:
             self.card_color = "#f8fafc"
             self.text_color = "#0f172a"
             self.grid_color = "#cbd5e1"
+            self.button_hover_color = "#cbd5e1"
             self.link_color = "#0284c7"
             self.joint_color = "#d97706"
             self.base_color = "#475569"
@@ -83,17 +84,23 @@ class RobotVisualizer:
         self.ax.set_facecolor(self.bg_color)
 
         limit = self.reach * 1.15
+        z_min = -limit * 0.6
+        z_max = limit * 1.1
         self.ax.set_xlim(-limit, limit)
         self.ax.set_ylim(-limit, limit)
-        self.ax.set_zlim(0, limit * 1.2)
+        self.ax.set_zlim(z_min, z_max)
 
-        # Equal aspect ratio in 3D
-        self.ax.set_box_aspect([1, 1, 0.8])
+        # Match box aspect to actual X:Y:Z axis spans so 3D geometry is undistorted
+        self.ax.set_box_aspect([2.0 * limit, 2.0 * limit, z_max - z_min])
 
-        # Style grid and panes
-        for pane in [self.ax.xaxis.pane, self.ax.yaxis.pane, self.ax.zaxis.pane]:
-            pane.set_facecolor(self.bg_color)
-            pane.set_alpha(0.0)
+        # Style grid, axis lines, and panes
+        for axis in [self.ax.xaxis, self.ax.yaxis, self.ax.zaxis]:
+            axis.pane.set_facecolor(self.bg_color)
+            axis.pane.set_edgecolor(self.grid_color)
+            axis.pane.set_alpha(0.0)
+            axis.line.set_color(self.grid_color)
+            axis._axinfo["grid"]["color"] = self.grid_color
+            axis._axinfo["grid"]["linewidth"] = 0.6
 
         self.ax.tick_params(colors=self.text_color, labelsize=9)
         self.ax.set_xlabel("X (m)", color=self.text_color, labelpad=8, fontweight="bold")
@@ -170,19 +177,29 @@ class RobotVisualizer:
 
         self.show_frames = True
 
+        legend = self.ax.legend(
+            loc="upper right",
+            facecolor=self.card_color,
+            edgecolor=self.grid_color,
+            fontsize=8,
+            framealpha=0.85,
+        )
+        for text in legend.get_texts():
+            text.set_color(self.text_color)
+
     def _create_sliders_and_controls(self) -> None:
         """Create interactive sliders on the right panel for each joint."""
         self.sliders: List[Slider] = []
-        panel_left = 0.72
+        panel_left = 0.71
         panel_width = 0.22
 
         slider_count = max(self.num_joints, 1)
-        # Allocate vertical space for sliders
-        top = 0.85
-        bottom = 0.22
+        # Allocate vertical space for sliders with room above each track for its label
+        top = 0.86
+        bottom = 0.20
         available_height = top - bottom
-        spacing = available_height / max(slider_count, 1)
-        slider_height = min(spacing * 0.45, 0.035)
+        spacing = available_height / slider_count
+        slider_height = min(spacing * 0.35, 0.028)
 
         # Panel header label
         self.fig.text(
@@ -203,29 +220,22 @@ class RobotVisualizer:
 
             if p.joint_type == "prismatic":
                 label = p.name if p.name else f"Joint {i+1} (d{i+1})"
-                s = Slider(
-                    ax=ax_slider,
-                    label=label,
-                    valmin=p.min_val,
-                    valmax=p.max_val,
-                    valinit=self.initial_values[i],
-                    valfmt="%0.2f m",
-                    color=slider_color,
-                )
+                valfmt = "%0.2f m"
             else:
                 label = p.name if p.name else f"Joint {i+1} (θ{i+1})"
-                s = Slider(
-                    ax=ax_slider,
-                    label=label,
-                    valmin=p.min_val,
-                    valmax=p.max_val,
-                    valinit=self.initial_values[i],
-                    valfmt="%0.1f°",
-                    color=slider_color,
-                )
+                valfmt = "%0.1f°"
 
-            s.label.set_color(self.text_color)
-            s.label.set_fontsize(9)
+            ax_slider.set_title(label, loc="left", fontsize=9, color=self.text_color, pad=4)
+
+            s = Slider(
+                ax=ax_slider,
+                label="",
+                valmin=p.min_val,
+                valmax=p.max_val,
+                valinit=self.initial_values[i],
+                valfmt=valfmt,
+                color=slider_color,
+            )
             s.valtext.set_color(self.text_color)
             s.valtext.set_fontsize(9)
             s.on_changed(self.on_slider_change)
@@ -239,7 +249,12 @@ class RobotVisualizer:
         # Reset button
         ax_reset = self.fig.add_axes([panel_left, btn_y, btn_w, btn_h])
         ax_reset.set_facecolor(track_color)
-        self.btn_reset = Button(ax_reset, "Reset", color=track_color, hovercolor="#475569")
+        self.btn_reset = Button(
+            ax_reset,
+            "Reset",
+            color=track_color,
+            hovercolor=self.button_hover_color,
+        )
         self.btn_reset.label.set_color(self.text_color)
         self.btn_reset.label.set_fontsize(9)
         self.btn_reset.on_clicked(self.reset)
@@ -247,7 +262,12 @@ class RobotVisualizer:
         # Toggle Frames button
         ax_frames = self.fig.add_axes([panel_left + btn_w + 0.02, btn_y, btn_w, btn_h])
         ax_frames.set_facecolor(track_color)
-        self.btn_frames = Button(ax_frames, "Frames", color=track_color, hovercolor="#475569")
+        self.btn_frames = Button(
+            ax_frames,
+            "Frames: ON",
+            color=track_color,
+            hovercolor=self.button_hover_color,
+        )
         self.btn_frames.label.set_color(self.text_color)
         self.btn_frames.label.set_fontsize(9)
         self.btn_frames.on_clicked(self.toggle_frames)
@@ -309,7 +329,7 @@ class RobotVisualizer:
 
         # Update info readout text
         ee = self.current_result.end_effector_pos
-        dist = math.sqrt(ee[0] ** 2 + ee[1] ** 2 + ee[2] ** 2)
+        dist = math.hypot(*ee)
         info = (
             f"End-Effector: X={ee[0]:+0.3f} m | Y={ee[1]:+0.3f} m | Z={ee[2]:+0.3f} m\n"
             f"Reach Dist:   {dist:0.3f} m  | DOF: {self.num_joints}"
@@ -322,13 +342,21 @@ class RobotVisualizer:
 
     def reset(self, _event: Any) -> None:
         """Reset all sliders to their initial configuration."""
-        for i, s in enumerate(self.sliders):
-            s.reset()
+        # Suppress per-slider callbacks so kinematics and canvas redraw once.
+        for s in self.sliders:
+            prev = s.eventson
+            s.eventson = False
+            try:
+                s.reset()
+            finally:
+                s.eventson = prev
         self.update_pose()
 
     def toggle_frames(self, _event: Any) -> None:
         """Toggle visibility of joint coordinate frames."""
         self.show_frames = not self.show_frames
+        if hasattr(self, "btn_frames"):
+            self.btn_frames.label.set_text("Frames: ON" if self.show_frames else "Frames: OFF")
         self.update_pose()
 
     def show(self, block: bool = True) -> None:

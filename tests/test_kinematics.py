@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from dh_kinematics import DHParam, dh_transform, forward_kinematics, matmul
+from dh_kinematics import DHParam, dh_transform, forward_kinematics
 
 
 class TestDHKinematics(unittest.TestCase):

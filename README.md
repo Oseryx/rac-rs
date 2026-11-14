@@ -47,7 +47,7 @@ $$T_{i-1}^i = \begin{bmatrix}
 ## Quickstart
 
 ### 1. Requirements & Setup
-The project only requires `numpy` and `matplotlib`:
+The project only requires `matplotlib`:
 
 ```bash
 # Optional: create and activate virtual environment

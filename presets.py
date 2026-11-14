@@ -8,7 +8,7 @@ custom robot definitions to/from JSON.
 from dataclasses import asdict
 import json
 import os
-from typing import Dict, List, Union
+from typing import Dict, List
 
 from dh_kinematics import DHParam
 
