@@ -1,0 +1,55 @@
+{
+  "description": "Custom 5-DOF Articulated Robot Arm",
+  "params": [
+    {
+      "name": "Base Rotation",
+      "theta": 0.0,
+      "d": 0.35,
+      "a": 0.0,
+      "alpha": 90.0,
+      "joint_type": "revolute",
+      "min_val": -180.0,
+      "max_val": 180.0
+    },
+    {
+      "name": "Shoulder",
+      "theta": 30.0,
+      "d": 0.0,
+      "a": 0.70,
+      "alpha": 0.0,
+      "joint_type": "revolute",
+      "min_val": -90.0,
+      "max_val": 120.0
+    },
+    {
+      "name": "Elbow",
+      "theta": -45.0,
+      "d": 0.0,
+      "a": 0.60,
+      "alpha": 0.0,
+      "joint_type": "revolute",
+      "min_val": -150.0,
+      "max_val": 150.0
+    },
+    {
+      "name": "Wrist Pitch",
+      "theta": 15.0,
+      "d": 0.0,
+      "a": 0.0,
+      "alpha": 90.0,
+      "joint_type": "revolute",
+      "min_val": -100.0,
+      "max_val": 100.0
+    },
+    {
+      "name": "Wrist Roll",
+      "theta": 0.0,
+      "d": 0.20,
+      "a": 0.0,
+      "alpha": 0.0,
+      "joint_type": "revolute",
+      "min_val": -180.0,
+      "max_val": 180.0
+    }
+  ]
+}
