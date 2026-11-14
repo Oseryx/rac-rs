@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from dh_kinematics import DHParam, dh_transform, forward_kinematics
+from dh_kinematics import DHParam, dh_transform, forward_kinematics, matrix_to_rpy
 
 
 class TestDHKinematics(unittest.TestCase):
@@ -84,6 +84,24 @@ class TestDHKinematics(unittest.TestCase):
         self.assertAlmostEqual(result.end_effector_pos[0], 0.0, places=6)
         self.assertAlmostEqual(result.end_effector_pos[1], 0.0, places=6)
         self.assertAlmostEqual(result.end_effector_pos[2], 2.5, places=6)
+
+    def test_intermediate_positions_and_rpy(self):
+        """Test DH dog-leg intermediate points (d along z_{i-1}) and RPY extraction."""
+        arm = [
+            DHParam(theta=90.0, d=0.5, a=1.0, alpha=0.0, joint_type="revolute"),
+        ]
+        result = forward_kinematics(arm, degrees=True)
+        self.assertEqual(len(result.intermediate_positions), 1)
+        # First translate d=0.5 along z_0 -> (0, 0, 0.5)
+        self.assertAlmostEqual(result.intermediate_positions[0][0], 0.0, places=6)
+        self.assertAlmostEqual(result.intermediate_positions[0][1], 0.0, places=6)
+        self.assertAlmostEqual(result.intermediate_positions[0][2], 0.5, places=6)
+
+        # Pure Z rotation of 90 deg -> yaw=90, roll=0, pitch=0
+        roll, pitch, yaw = matrix_to_rpy(result.transforms[-1], degrees=True)
+        self.assertAlmostEqual(roll, 0.0, places=6)
+        self.assertAlmostEqual(pitch, 0.0, places=6)
+        self.assertAlmostEqual(yaw, 90.0, places=6)
 
 
 if __name__ == "__main__":

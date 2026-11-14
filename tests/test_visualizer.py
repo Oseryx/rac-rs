@@ -64,11 +64,49 @@ class TestVisualizer(unittest.TestCase):
 
     def test_zlim_supports_negative_reach_and_light_mode_renders(self):
         arm = get_preset("stanford")
-        viz = RobotVisualizer(arm, title="Stanford Light", dark_mode=False)
+        viz = RobotVisualizer(arm, title="Stanford Light", dark_mode=False, preset_name="stanford")
         z_min, z_max = viz.ax.get_zlim()
         self.assertLess(z_min, 0.0)
         self.assertGreater(z_max, 0.0)
         viz.fig.canvas.draw()
+
+    def test_preset_switching_rebuilds_sliders_and_artists(self):
+        arm = get_preset("2dof_planar")
+        viz = RobotVisualizer(arm, preset_name="2dof_planar")
+        self.assertEqual(len(viz.sliders), 2)
+
+        viz.load_preset("puma560")
+        self.assertEqual(viz.active_preset, "puma560")
+        self.assertEqual(viz.num_joints, 6)
+        self.assertEqual(len(viz.sliders), 6)
+        self.assertEqual(len(viz.d_offset_lines), 6)
+        self.assertEqual(len(viz.frame_lines_x), 7)
+        viz.fig.canvas.draw()
+
+    def test_trail_dog_leg_and_camera_views(self):
+        arm = get_preset("scara")
+        viz = RobotVisualizer(arm, preset_name="scara")
+
+        # Moving a slider appends to EE trail
+        viz.sliders[0].set_val(45.0)
+        self.assertGreaterEqual(len(viz.trail_points), 2)
+
+        # Toggling trail clears and updates button label
+        viz.toggle_trail(None)
+        self.assertFalse(viz.show_trail)
+        self.assertEqual(viz.btn_trail.label.get_text(), "Trail: OFF")
+        self.assertEqual(len(viz.trail_points), 0)
+
+        # Toggling DH dog-leg mode switches to direct chord
+        viz.toggle_dog_leg(None)
+        self.assertFalse(viz.dog_leg_mode)
+        self.assertEqual(viz.btn_dh_mode.label.get_text(), "DH: Direct")
+        self.assertGreater(len(viz.direct_link_line.get_xdata()), 0)
+
+        # Camera quick-view updates elevation and azimuth
+        viz.set_view(90.0, -90.0)
+        self.assertAlmostEqual(viz.ax.elev, 90.0)
+        self.assertAlmostEqual(viz.ax.azim, -90.0)
 
 
 if __name__ == "__main__":

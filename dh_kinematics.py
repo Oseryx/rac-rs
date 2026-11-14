@@ -121,10 +121,27 @@ class CoordinateFrame:
 @dataclass
 class KinematicsResult:
     """Output of forward kinematics computation."""
-    transforms: List[List[List[float]]]       # T_0^i for each frame i=0..N
-    positions: List[Tuple[float, float, float]] # Origin coordinates (x, y, z)
-    frames: List[CoordinateFrame]             # Axes for each frame
-    end_effector_pos: Tuple[float, float, float] # (x, y, z) of end effector
+    transforms: List[List[List[float]]]              # T_0^i for each frame i=0..N
+    positions: List[Tuple[float, float, float]]        # Origin coordinates (x, y, z)
+    frames: List[CoordinateFrame]                    # Axes for each frame
+    end_effector_pos: Tuple[float, float, float]       # (x, y, z) of end effector
+    intermediate_positions: List[Tuple[float, float, float]]  # P_{i-1} + d_i * z_{i-1} per link
+
+
+def matrix_to_rpy(T: Sequence[Sequence[float]], degrees: bool = True) -> Tuple[float, float, float]:
+    """Extract Roll-Pitch-Yaw (XYZ extrinsic / ZYX intrinsic) Euler angles from a 4x4 or 3x3 matrix."""
+    sy = math.hypot(T[0][0], T[1][0])
+    pitch = math.atan2(-T[2][0], sy)
+    if sy > 1e-6:
+        roll = math.atan2(T[2][1], T[2][2])
+        yaw = math.atan2(T[1][0], T[0][0])
+    else:
+        roll = 0.0
+        yaw = math.atan2(-T[0][1], T[1][1])
+
+    if degrees:
+        return (math.degrees(roll), math.degrees(pitch), math.degrees(yaw))
+    return (roll, pitch, yaw)
 
 
 def forward_kinematics(
@@ -153,6 +170,7 @@ def forward_kinematics(
 
     # Extract origin and axes of base frame
     positions = [(0.0, 0.0, 0.0)]
+    intermediate_positions: List[Tuple[float, float, float]] = []
     frames = [
         CoordinateFrame(
             origin=(0.0, 0.0, 0.0),
@@ -174,6 +192,14 @@ def forward_kinematics(
             else:
                 theta = joint_values[i]
 
+        prev_frame = frames[-1]
+        p_mid = (
+            prev_frame.origin[0] + d * prev_frame.z_axis[0],
+            prev_frame.origin[1] + d * prev_frame.z_axis[1],
+            prev_frame.origin[2] + d * prev_frame.z_axis[2],
+        )
+        intermediate_positions.append(p_mid)
+
         T_link = dh_transform(theta=theta, d=d, a=a, alpha=alpha, degrees=degrees)
         current_T = matmul(current_T, T_link)
         transforms.append(current_T)
@@ -193,4 +219,5 @@ def forward_kinematics(
         positions=positions,
         frames=frames,
         end_effector_pos=end_effector_pos,
+        intermediate_positions=intermediate_positions,
     )

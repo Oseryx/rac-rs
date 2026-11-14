@@ -86,6 +86,7 @@ def main() -> None:
         sys.exit(0)
 
     # Determine DH parameters to load
+    active_preset = None
     if args.json:
         try:
             dh_params: List[DHParam] = load_from_json(args.json)
@@ -99,6 +100,7 @@ def main() -> None:
             dh_params = get_preset(preset_name)
             desc = get_preset_description(preset_name)
             title = f"DH Visualizer: {desc}"
+            active_preset = preset_name
         except KeyError as e:
             print(f"Error: {e}", file=sys.stderr)
             print(f"Available presets: {', '.join(list_presets())}")
@@ -123,6 +125,7 @@ def main() -> None:
         dh_params=dh_params,
         title=title,
         dark_mode=not args.light,
+        preset_name=active_preset,
     )
     viz.show(block=True)
 
