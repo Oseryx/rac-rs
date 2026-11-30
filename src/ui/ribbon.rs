@@ -93,6 +93,8 @@ pub fn show_ribbon(ui: &mut egui::Ui, world: &mut World) {
             ui.toggle_value(&mut view.show_joint_axes, "Axes");
             ui.toggle_value(&mut view.show_skeleton, "Skeleton");
             ui.toggle_value(&mut view.show_cad_meshes, "CAD");
+            ui.toggle_value(&mut view.show_tcp_trail, "Trail")
+                .on_hover_text("Toggle 3D Tool Center Point path trail");
         }
         if let Some(mut ik) = world.get_resource_mut::<IkTargetState>() {
             ui.toggle_value(&mut ik.show_target_gizmo, "Gizmo")
@@ -101,7 +103,7 @@ pub fn show_ribbon(ui: &mut egui::Ui, world: &mut World) {
             ui.separator();
             ui.label("IK:");
             egui::ComboBox::from_id_salt("ribbon_ik_mode")
-                .width(155.0)
+                .width(130.0)
                 .selected_text(ik.solve_type.label())
                 .show_ui(ui, |ui| {
                     for mode in TracIkSolveType::ALL {
@@ -109,10 +111,61 @@ pub fn show_ribbon(ui: &mut egui::Ui, world: &mut World) {
                     }
                 });
         }
+
+        // 4. Compact MELFA-BASIC Transport Controls
+        if let Some(mut runner) = world.get_resource_mut::<crate::melfa::runner::MelfaRunner>() {
+            ui.separator();
+            ui.label(egui::RichText::new("MELFA:").strong());
+            let running = runner.status == crate::melfa::runner::RunnerStatus::Running;
+            if ui
+                .add_enabled(
+                    !running,
+                    egui::Button::new(
+                        egui::RichText::new("▶ Run")
+                            .color(egui::Color32::from_rgb(80, 225, 130)),
+                    ),
+                )
+                .clicked()
+            {
+                runner.start_or_resume();
+            }
+            if ui
+                .add_enabled(runner.status.is_active(), egui::Button::new("⏸"))
+                .on_hover_text("Pause MELFA script")
+                .clicked()
+            {
+                runner.pause();
+            }
+            if ui
+                .add_enabled(!running, egui::Button::new("⏭"))
+                .on_hover_text("Step one MELFA instruction")
+                .clicked()
+            {
+                runner.step_once();
+            }
+            if ui
+                .button("⏹")
+                .on_hover_text("Stop & reset MELFA cursor")
+                .clicked()
+            {
+                runner.reset_cursor();
+            }
+            ui.label("OVRD:");
+            ui.add(
+                egui::DragValue::new(&mut runner.ovrd_pct)
+                    .range(1.0..=100.0)
+                    .speed(1.0)
+                    .max_decimals(0)
+                    .suffix("%"),
+            );
+        }
     });
 }
 
 pub fn load_preset_and_frame_camera(world: &mut World, preset: BuiltinPreset) {
+    if let Some(mut runner) = world.get_resource_mut::<crate::melfa::runner::MelfaRunner>() {
+        runner.reset_cursor();
+    }
     if let Some(mut robot) = world.get_resource_mut::<RobotState>() {
         robot.load_preset(preset);
     }
@@ -122,6 +175,20 @@ pub fn load_preset_and_frame_camera(world: &mut World, preset: BuiltinPreset) {
             ik.snap_to_current_tcp(robot);
         }
     });
+    let seeded_poses = world
+        .get_resource::<RobotState>()
+        .map(crate::melfa::PoseRegisters::from_preset_robot);
+    if let Some(new_poses) = seeded_poses
+        && let Some(mut reg) = world.get_resource_mut::<crate::melfa::PoseRegisters>()
+    {
+        *reg = new_poses;
+    }
+    if let Some(mut trail) = world.get_resource_mut::<crate::melfa::TcpTrail>() {
+        trail.clear();
+    }
+    if let Some(mut tel) = world.get_resource_mut::<crate::melfa::MotionTelemetry>() {
+        tel.clear();
+    }
 
     let (focus_h, radius) = preset.camera_framing();
     let mut cam_q = world.query::<(&mut Transform, &mut PanOrbitCamera)>();

@@ -260,6 +260,7 @@ fn sync_ik_target_and_solve(
     mut commands: Commands,
     mut ik_state: ResMut<IkTargetState>,
     mut robot: ResMut<RobotState>,
+    mut melfa_runner: Option<ResMut<crate::melfa::runner::MelfaRunner>>,
     mats: Option<Res<IkTargetMaterials>>,
     mut marker_q: Query<(Entity, &mut Transform, &mut Visibility, Option<&GizmoTarget>), With<IkTargetMarker>>,
     mut sphere_q: Query<&mut MeshMaterial3d<StandardMaterial>, With<IkTargetSphereVisual>>,
@@ -284,6 +285,12 @@ fn sync_ik_target_and_solve(
     let is_dragging_gizmo = maybe_gizmo.is_some_and(|g| g.is_active());
 
     if is_dragging_gizmo {
+        // Pause active MELFA playback if the user manually grabs the 3D target gizmo
+        if let Some(ref mut runner) = melfa_runner
+            && runner.status.is_active()
+        {
+            runner.pause();
+        }
         let iso_zup = bevy_world_to_zup(&marker_tf);
         let dragged_pose = CartesianPose::from_isometry(&iso_zup);
         let moved = (dragged_pose.xyz_mm[0] - ik_state.target_pose.xyz_mm[0]).abs() > 1e-3

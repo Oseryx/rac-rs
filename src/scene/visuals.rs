@@ -16,6 +16,8 @@ pub struct SceneViewSettings {
     pub axis_length_m: f32,
     pub show_skeleton: bool,
     pub show_cad_meshes: bool,
+    pub show_gripper: bool,
+    pub show_tcp_trail: bool,
 }
 
 impl Default for SceneViewSettings {
@@ -25,6 +27,8 @@ impl Default for SceneViewSettings {
             axis_length_m: 0.09,
             show_skeleton: true,
             show_cad_meshes: true,
+            show_gripper: true,
+            show_tcp_trail: true,
         }
     }
 }
@@ -34,11 +38,15 @@ impl Default for SceneViewSettings {
 pub struct RobotVisualAssets {
     pub unit_cylinder: Handle<Mesh>,
     pub unit_sphere: Handle<Mesh>,
+    pub unit_cuboid: Handle<Mesh>,
     pub base_pedestal_mat: Handle<StandardMaterial>,
     pub link_body_mat: Handle<StandardMaterial>,
     pub revolute_joint_mat: Handle<StandardMaterial>,
     pub prismatic_joint_mat: Handle<StandardMaterial>,
     pub tcp_flange_mat: Handle<StandardMaterial>,
+    pub gripper_body_mat: Handle<StandardMaterial>,
+    pub gripper_jaw_open_mat: Handle<StandardMaterial>,
+    pub gripper_jaw_closed_mat: Handle<StandardMaterial>,
 }
 
 /// Root entity carrying the single $-90^\circ$ X-axis rotation isolating Z-up robotics math from Bevy's Y-up scene.
@@ -73,6 +81,16 @@ pub struct CadMeshContainer {
 /// Tool Center Point frame entity attached to the final `RobotLink` with local transform $T_{\text{tcp}}^n$.
 #[derive(Component)]
 pub struct TcpFrameEntity;
+
+/// Root node of the parallel pneumatic end-effector gripper attached to [`TcpFrameEntity`].
+#[derive(Component)]
+pub struct GripperVisualRoot;
+
+/// Animated gripper finger sliding along local TCP $\pm Y$ (`side = -1.0` or `+1.0`).
+#[derive(Component, Clone, Copy)]
+pub struct GripperJaw {
+    pub side: f32,
+}
 
 #[derive(Component, Debug, Clone, Copy)]
 pub enum ProceduralPart {
@@ -132,6 +150,7 @@ pub fn init_robot_visual_assets(
     commands.insert_resource(RobotVisualAssets {
         unit_cylinder: meshes.add(Cylinder::new(1.0, 1.0)),
         unit_sphere: meshes.add(Sphere::new(1.0)),
+        unit_cuboid: meshes.add(Cuboid::new(1.0, 1.0, 1.0)),
         base_pedestal_mat: materials.add(StandardMaterial {
             base_color: Color::srgb(0.22, 0.24, 0.28),
             metallic: 0.6,
@@ -159,6 +178,24 @@ pub fn init_robot_visual_assets(
         tcp_flange_mat: materials.add(StandardMaterial {
             base_color: Color::srgb(0.88, 0.26, 0.28),
             metallic: 0.4,
+            perceptual_roughness: 0.35,
+            ..default()
+        }),
+        gripper_body_mat: materials.add(StandardMaterial {
+            base_color: Color::srgb(0.20, 0.22, 0.26),
+            metallic: 0.65,
+            perceptual_roughness: 0.38,
+            ..default()
+        }),
+        gripper_jaw_open_mat: materials.add(StandardMaterial {
+            base_color: Color::srgb(0.24, 0.82, 0.54),
+            metallic: 0.45,
+            perceptual_roughness: 0.35,
+            ..default()
+        }),
+        gripper_jaw_closed_mat: materials.add(StandardMaterial {
+            base_color: Color::srgb(0.95, 0.62, 0.18),
+            metallic: 0.45,
             perceptual_roughness: 0.35,
             ..default()
         }),
@@ -338,6 +375,40 @@ pub fn sync_robot_hierarchy(
                     scale: Vec3::new(0.026, 0.016, 0.026),
                 },
             ));
+
+            tcp.spawn((
+                Name::new("GripperVisual"),
+                GripperVisualRoot,
+                Transform::IDENTITY,
+                Visibility::default(),
+            ))
+            .with_children(|grip| {
+                // Pneumatic palm block mounted onto flange
+                grip.spawn((
+                    Name::new("GripperPalmHousing"),
+                    Mesh3d(assets.unit_cuboid.clone()),
+                    MeshMaterial3d(assets.gripper_body_mat.clone()),
+                    Transform {
+                        translation: Vec3::new(0.0, 0.0, 0.024),
+                        scale: Vec3::new(0.028, 0.064, 0.018),
+                        ..default()
+                    },
+                ));
+
+                for (label, side) in [("GripperJawLeft", -1.0_f32), ("GripperJawRight", 1.0_f32)] {
+                    grip.spawn((
+                        Name::new(label),
+                        GripperJaw { side },
+                        Mesh3d(assets.unit_cuboid.clone()),
+                        MeshMaterial3d(assets.gripper_jaw_open_mat.clone()),
+                        Transform {
+                            translation: Vec3::new(0.0, side * 0.022, 0.052),
+                            scale: Vec3::new(0.012, 0.007, 0.038),
+                            ..default()
+                        },
+                    ));
+                }
+            });
         })
         .id();
 
@@ -347,16 +418,35 @@ pub fn sync_robot_hierarchy(
 /// Updates every `RobotLink` transform, `TcpFrameEntity` transform, and procedural link segment geometry
 /// from `RobotState` without reallocating mesh assets.
 #[allow(clippy::type_complexity)]
-pub fn update_robot_visual_transforms(
+    pub fn update_robot_visual_transforms(
     robot: Res<RobotState>,
     view_settings: Res<SceneViewSettings>,
-    mut links: Query<(&RobotLink, &mut Transform), (Without<TcpFrameEntity>, Without<ProceduralPart>)>,
-    mut tcp_query: Query<&mut Transform, (With<TcpFrameEntity>, Without<RobotLink>, Without<ProceduralPart>)>,
-    mut frame_vis_query: Query<(&JointFrameVisual, &mut Visibility), (Without<ProceduralPart>, Without<CadMeshContainer>)>,
-    mut cad_vis_query: Query<(&CadMeshContainer, &mut Visibility), (Without<ProceduralPart>, Without<JointFrameVisual>)>,
+    mut links: Query<
+        (&RobotLink, &mut Transform),
+        (Without<TcpFrameEntity>, Without<ProceduralPart>, Without<GripperJaw>),
+    >,
+    mut tcp_query: Query<
+        &mut Transform,
+        (With<TcpFrameEntity>, Without<RobotLink>, Without<ProceduralPart>, Without<GripperJaw>),
+    >,
+    mut frame_vis_query: Query<
+        (&JointFrameVisual, &mut Visibility),
+        (Without<ProceduralPart>, Without<CadMeshContainer>, Without<GripperVisualRoot>),
+    >,
+    mut cad_vis_query: Query<
+        (&CadMeshContainer, &mut Visibility),
+        (Without<ProceduralPart>, Without<JointFrameVisual>, Without<GripperVisualRoot>),
+    >,
     mut parts: Query<
         (&ProceduralPart, &mut Transform, &mut Visibility),
-        (Without<RobotLink>, Without<TcpFrameEntity>, Without<JointFrameVisual>, Without<CadMeshContainer>),
+        (
+            Without<RobotLink>,
+            Without<TcpFrameEntity>,
+            Without<JointFrameVisual>,
+            Without<CadMeshContainer>,
+            Without<GripperVisualRoot>,
+            Without<GripperJaw>,
+        ),
     >,
 ) {
     for (link, mut tf) in &mut links {
@@ -557,6 +647,87 @@ fn draw_rgb_triad(
     gizmos.line(origin, origin + rot * Vec3::X * len, col_x);
     gizmos.line(origin, origin + rot * Vec3::Y * len, col_y);
     gizmos.line(origin, origin + rot * Vec3::Z * len, col_z);
+}
+
+/// Animates the pneumatic gripper jaws (`HOPEN 1` / `HCLOSE 1`) smoothly across frames.
+#[allow(clippy::type_complexity)]
+pub fn update_gripper_visuals(
+    time: Res<Time>,
+    settings: Res<SceneViewSettings>,
+    assets: Res<RobotVisualAssets>,
+    gripper: Option<ResMut<crate::melfa::GripperState>>,
+    mut root_vis: Query<&mut Visibility, With<GripperVisualRoot>>,
+    mut jaws: Query<
+        (&GripperJaw, &mut Transform, &mut MeshMaterial3d<StandardMaterial>),
+        (Without<RobotLink>, Without<TcpFrameEntity>, Without<ProceduralPart>),
+    >,
+) {
+    let vis = if settings.show_gripper {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
+    };
+    for mut v in &mut root_vis {
+        *v = vis;
+    }
+
+    let Some(mut grip) = gripper else {
+        return;
+    };
+
+    let target_open = if grip.is_open(1) { 1.0_f32 } else { 0.0_f32 };
+    let rate = (12.0 * time.delta_secs()).clamp(0.0, 1.0);
+    grip.visual_aperture += (target_open - grip.visual_aperture) * rate;
+
+    // Half-gap ranges from 5 mm (clamped) to 23 mm (fully open)
+    let half_gap_m = 0.005 + 0.018 * grip.visual_aperture;
+    let jaw_mat = if grip.is_open(1) {
+        assets.gripper_jaw_open_mat.clone()
+    } else {
+        assets.gripper_jaw_closed_mat.clone()
+    };
+
+    for (jaw, mut tf, mut mat) in &mut jaws {
+        tf.translation.y = jaw.side * half_gap_m;
+        mat.0 = jaw_mat.clone();
+    }
+}
+
+/// Draws the rolling 3D Tool Center Point path trail (cyan for `MVS`/`MVR` linear strokes, amber for `MOV`/jog).
+pub fn draw_tcp_trail_gizmos(
+    mut gizmos: Gizmos,
+    settings: Res<SceneViewSettings>,
+    trail: Option<Res<crate::melfa::TcpTrail>>,
+) {
+    if !settings.show_tcp_trail {
+        return;
+    }
+    let Some(trail) = trail else {
+        return;
+    };
+    if trail.vertices.len() < 2 {
+        return;
+    }
+
+    let root_rot = zup_root_rotation();
+    let total = trail.vertices.len() as f32;
+
+    for (idx, (v0, v1)) in trail
+        .vertices
+        .iter()
+        .zip(trail.vertices.iter().skip(1))
+        .enumerate()
+    {
+        let a = root_rot * v0.pos_zup_m;
+        let b = root_rot * v1.pos_zup_m;
+        let fade = ((idx as f32) / total).clamp(0.20, 1.0);
+        let color = if v1.is_linear_mvs {
+            Color::srgba(0.18, 0.92, 0.95, 0.85 * fade)
+        } else {
+            Color::srgba(0.96, 0.68, 0.24, 0.72 * fade)
+        };
+        gizmos.line(a, b, color);
+    }
 }
 
 #[cfg(test)]

@@ -298,14 +298,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Create `src/melfa/ast.rs` and `src/melfa/parser.rs` parsing line-numbered or unnumbered MELFA-BASIC scripts supporting `' / REM` comments, pose literal definitions `P1 = (X, Y, Z, A, B, C)` (`mm`, `deg` Z-up RPY), `P1 = P_CURR`, `MOV <Pose>`, `MVS <Pose>`, `SPD <mm_s>`, `OVRD <1..100>`, `DLY <secs>`, `HOPEN <id>` / `HCLOSE <id>`, `*LABEL`, `GOTO *LABEL`, `FOR <var> = <start> TO <end> [STEP <s >]` / `NEXT`, and `END`, preserving 1-based editor line numbers on all statements and diagnostics.
 
 **Acceptance criteria:**
-- [ ] Valid numbered and unnumbered MELFA-BASIC programs parse into an indexed AST with pre-resolved `*LABEL` jump targets and matched `FOR`/`NEXT` pairs.
-- [ ] Malformed syntax, unknown labels, or unmatched `FOR`/`NEXT` blocks return structured `ParseError { line, message }` without panicking.
-- [ ] Pose literals accurately map `(X, Y, Z)` (`mm` $\to$ `m`) and `(A, B, C)` (`deg` $\to$ `rad` extrinsic XYZ / intrinsic ZYX).
+- [x] Valid numbered and unnumbered MELFA-BASIC programs parse into an indexed AST with pre-resolved `*LABEL` jump targets and matched `FOR`/`NEXT` pairs.
+- [x] Malformed syntax, unknown labels, or unmatched `FOR`/`NEXT` blocks return structured `ParseError { line, message }` without panicking.
+- [x] Pose literals accurately map `(X, Y, Z)` (`mm` $\to$ `m`) and `(A, B, C)` (`deg` $\to$ `rad` extrinsic XYZ / intrinsic ZYX).
 
 **Verification:**
-- [ ] Tests pass: `cargo test melfa::parser`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Verify error messages cite exact 1-based line numbers and clear remediation hints.
+- [x] Tests pass: `cargo test melfa::parser`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Verify error messages cite exact 1-based line numbers and clear remediation hints.
 
 **Dependencies:** Task 2
 
@@ -323,14 +323,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Create `src/melfa/trajectory.rs` (normalized trapezoidal/triangular velocity profile $s(\tau) \in [0, 1]$ supporting live `OVRD` time-scaling) and `src/melfa/runner.rs` executing programs inside Bevy's `FixedUpdate` (`120 Hz`): `MOV` solves TRAC-IK once on entry and interpolates joints; `MVS` interpolates $\vec{p}(s)$ linearly and $Q(s)$ via quaternion `slerp` every tick with warm-seeded TRAC-IK and singularity jump detection; `DLY` counts down `dt`; `HOPEN`/`HCLOSE` updates `GripperState`; tight-loop guard caps consecutive zero-time instructions to `64` per tick.
 
 **Acceptance criteria:**
-- [ ] `MOV` resolves target joints once via `Distance` TRAC-IK and follows a smooth trapezoidal joint velocity profile scaled by `OVRD`.
-- [ ] `MVS` maintains Cartesian straight-line collinearity (`cross-track error < 0.1 mm`) and smooth `slerp` orientation at every `FixedUpdate` step, halting immediately into `RunnerStatus::Fault { line, reason }` if IK fails or jumps across a singularity.
-- [ ] Empty infinite `GOTO *LOOP` programs trigger the per-tick instruction budget guard instead of hanging the app.
+- [x] `MOV` resolves target joints once via `Distance` TRAC-IK and follows a smooth trapezoidal joint velocity profile scaled by `OVRD`.
+- [x] `MVS` maintains Cartesian straight-line collinearity (`cross-track error < 0.1 mm`) and smooth `slerp` orientation at every `FixedUpdate` step, halting immediately into `RunnerStatus::Fault { line, reason }` if IK fails or jumps across a singularity.
+- [x] Empty infinite `GOTO *LOOP` programs trigger the per-tick instruction budget guard instead of hanging the app.
 
 **Verification:**
-- [ ] Tests pass: `cargo test melfa::`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Inspect headless trajectory test verifying zero velocity jumps at segment boundaries and exact Cartesian linearity during `MVS`.
+- [x] Tests pass: `cargo test melfa::`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Inspect headless trajectory test verifying zero velocity jumps at segment boundaries and exact Cartesian linearity during `MVS`.
 
 **Dependencies:** Task 9, Task 11
 
@@ -349,14 +349,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Build `src/ui/tabs/melfa_editor.rs` (code editor with line numbers, green active-line highlight, red fault-line highlight + diagnostic banner, sample script picker, transport buttons) and `src/ui/tabs/pose_panel.rs` (`P1..Pn` register editor + `"Teach Current Pose"`), add 3D `GripperVisual` jaws (`HOPEN`/`HCLOSE`) and Tool Center Point path trail in `visuals.rs`, and adapt `src/ui/tabs/plot.rs` into the real-time `Motion Telemetry Plot` graphing Joint Positions, Joint Velocities, and Tool Center Point linear speed (`mm/s`).
 
 **Acceptance criteria:**
-- [ ] Running, pausing, single-stepping, and stopping a MELFA script from the IDE or Ribbon animates the 3D arm, gripper jaws, and Tool Center Point trail smoothly even when the mouse cursor is untouched.
-- [ ] Active executing lines highlight in green and runtime IK / syntax errors highlight the exact faulting line in red with an actionable message.
-- [ ] `Motion Telemetry Plot` plots rolling Joint Angles, Joint Velocities, and Tool Center Point speed (`mm/s`) live via `egui_plot`.
+- [x] Running, pausing, single-stepping, and stopping a MELFA script from the IDE or Ribbon animates the 3D arm, gripper jaws, and Tool Center Point trail smoothly even when the mouse cursor is untouched.
+- [x] Active executing lines highlight in green and runtime IK / syntax errors highlight the exact faulting line in red with an actionable message.
+- [x] `Motion Telemetry Plot` plots rolling Joint Angles, Joint Velocities, and Tool Center Point speed (`mm/s`) live via `egui_plot`.
 
 **Verification:**
-- [ ] Tests pass: `cargo test`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Teach 3 poses into `P1..P3`, run a `FOR` loop mixing `MOV`, `MVS`, `DLY`, `HCLOSE 1`, and `HOPEN 1`, adjust `OVRD` mid-flight, and verify the telemetry plot and 3D trail.
+- [x] Tests pass: `cargo test`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Teach 3 poses into `P1..P3`, run a `FOR` loop mixing `MOV`, `MVS`, `DLY`, `HCLOSE 1`, and `HOPEN 1`, adjust `OVRD` mid-flight, and verify the telemetry plot and 3D trail.
 
 **Dependencies:** Task 10, Task 12
 
@@ -372,9 +372,9 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 ---
 
 ## Checkpoint: Milestone 4 (MELFA-BASIC Emulator & Motion Telemetry)
-- [ ] `cargo check` and `cargo test` pass
-- [ ] `MOV`, `MVS`, `SPD`, `OVRD`, `DLY`, `HOPEN`/`HCLOSE`, `GOTO`, and `FOR`/`NEXT` execute deterministically in `FixedUpdate`
-- [ ] Active/faulting script lines, Pose Registers, 3D gripper/trail, and `Motion Telemetry Plot` work end-to-end
+- [x] `cargo check` and `cargo test` pass
+- [x] `MOV`, `MVS`, `SPD`, `OVRD`, `DLY`, `HOPEN`/`HCLOSE`, `GOTO`, and `FOR`/`NEXT` execute deterministically in `FixedUpdate`
+- [x] Active/faulting script lines, Pose Registers, 3D gripper/trail, and `Motion Telemetry Plot` work end-to-end
 
 ---
 

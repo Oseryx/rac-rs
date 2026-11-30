@@ -112,6 +112,36 @@ pub fn show_statusbar(ui: &mut egui::Ui, world: &mut World) {
             ui.separator();
         }
 
+        if let Some(runner) = world.get_resource::<crate::melfa::runner::MelfaRunner>() {
+            let color = match &runner.status {
+                crate::melfa::runner::RunnerStatus::Running => {
+                    egui::Color32::from_rgb(85, 225, 130)
+                }
+                crate::melfa::runner::RunnerStatus::Paused => {
+                    egui::Color32::from_rgb(245, 195, 80)
+                }
+                crate::melfa::runner::RunnerStatus::Fault { .. } => {
+                    egui::Color32::from_rgb(245, 95, 95)
+                }
+                _ => ui.visuals().text_color(),
+            };
+            let line_suffix = runner
+                .active_line
+                .map(|ln| format!(" (L{ln})"))
+                .unwrap_or_default();
+            ui.label(
+                egui::RichText::new(format!("MELFA: {}{}", runner.status.label(), line_suffix))
+                    .color(color),
+            );
+            ui.separator();
+        }
+
+        if let Some(grip) = world.get_resource::<crate::melfa::GripperState>() {
+            let open = grip.is_open(1);
+            ui.label(format!("Grip: {}", if open { "OPEN" } else { "CLOSED" }));
+            ui.separator();
+        }
+
         if let Some(grid) = world.get_resource::<GridSettings>() {
             ui.label(format!("Grid: {:.2} m", grid.cell_size));
         }

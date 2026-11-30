@@ -201,6 +201,27 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
                         });
                 }
 
+                // Manual End-Effector Gripper Control (`HOPEN 1` / `HCLOSE 1`)
+                if let Some(mut grip) = world.get_resource_mut::<crate::melfa::GripperState>() {
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        let is_open = grip.is_open(1);
+                        ui.label(egui::RichText::new("Gripper (Hand 1):").strong());
+                        if ui
+                            .selectable_label(is_open, "Open (HOPEN 1)")
+                            .clicked()
+                        {
+                            grip.set_open(1, true);
+                        }
+                        if ui
+                            .selectable_label(!is_open, "Close (HCLOSE 1)")
+                            .clicked()
+                        {
+                            grip.set_open(1, false);
+                        }
+                    });
+                }
+
                 ui.add_space(8.0);
                 ui.separator();
 

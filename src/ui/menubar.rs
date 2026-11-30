@@ -115,6 +115,18 @@ pub fn show_menubar(ui: &mut egui::Ui, dock_layout: &mut DockLayout, world: &mut
                 focus_or_open_tab(state, |t| matches!(t, Tab::JointJog), Tab::JointJog);
                 *close = true;
             }
+            if ui.button("Pose Registers").clicked() {
+                focus_or_open_tab(
+                    state,
+                    |t| matches!(t, Tab::PoseRegisters),
+                    Tab::PoseRegisters,
+                );
+                *close = true;
+            }
+            if ui.button("MELFA-BASIC IDE").clicked() {
+                focus_or_open_tab(state, |t| matches!(t, Tab::MelfaEditor), Tab::MelfaEditor);
+                *close = true;
+            }
             if ui.button("Motion Telemetry Plot").clicked() {
                 focus_or_open_tab(
                     state,

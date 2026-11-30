@@ -31,8 +31,10 @@ impl Plugin for ScenePlugin {
                 (
                     visuals::sync_robot_hierarchy,
                     visuals::update_robot_visual_transforms,
+                    visuals::update_gripper_visuals,
                     draw_grid_gizmo,
                     visuals::draw_joint_frame_gizmos,
+                    visuals::draw_tcp_trail_gizmos,
                     camera::pan_orbit_camera,
                 )
                     .chain(),

@@ -8,7 +8,9 @@ pub mod dh_panel;
 pub mod hierarchy;
 pub mod inspector;
 pub mod jog_ik_panel;
+pub mod melfa_editor;
 pub mod plot;
+pub mod pose_panel;
 pub mod viewport;
 
 use self::plot::PlotTabState;
@@ -19,6 +21,8 @@ pub enum Tab {
     DhParameters,
     CadMeshes,
     JointJog,
+    PoseRegisters,
+    MelfaEditor,
     Plot(PlotTabState),
     Hierarchy,
     Inspector,
@@ -31,6 +35,8 @@ impl Tab {
             Tab::DhParameters => "DH Parameters".into(),
             Tab::CadMeshes => "CAD Link Meshes".into(),
             Tab::JointJog => "Joint Jog & IK".into(),
+            Tab::PoseRegisters => "Pose Registers".into(),
+            Tab::MelfaEditor => "MELFA-BASIC IDE".into(),
             Tab::Plot(state) => state.title.clone().into(),
             Tab::Hierarchy => "Hierarchy".into(),
             Tab::Inspector => "Inspector".into(),
@@ -45,6 +51,8 @@ impl Tab {
             Tab::DhParameters => dh_panel::show(ui, world),
             Tab::CadMeshes => cad_panel::show(ui, world),
             Tab::JointJog => jog_ik_panel::show(ui, world),
+            Tab::PoseRegisters => pose_panel::show(ui, world),
+            Tab::MelfaEditor => melfa_editor::show(ui, world),
             Tab::Plot(state) => plot::show(ui, world, state),
             Tab::Hierarchy => hierarchy::show(ui, world),
             Tab::Inspector => inspector::show(ui, world),
@@ -66,15 +74,23 @@ impl Default for DockLayout {
         let mut state = DockState::new(vec![Tab::SimulationView]);
         let tree = state.main_surface_mut();
 
-        let [left_pane, _right_pane] = tree.split_right(
+        let [left_pane, right_pane] = tree.split_right(
             NodeIndex::root(),
-            0.68,
-            vec![Tab::JointJog, Tab::Hierarchy, Tab::Inspector],
+            0.64,
+            vec![
+                Tab::JointJog,
+                Tab::PoseRegisters,
+                Tab::Hierarchy,
+                Tab::Inspector,
+            ],
         );
+
+        let [_top_right, _bottom_right_ide] =
+            tree.split_below(right_pane, 0.52, vec![Tab::MelfaEditor]);
 
         let [_top_viewport, _bottom_tables] = tree.split_below(
             left_pane,
-            0.64,
+            0.66,
             vec![
                 Tab::DhParameters,
                 Tab::CadMeshes,

@@ -75,10 +75,10 @@ Detailed task specifications, file lists, and verification commands are tracked 
 - **Checkpoint 3:** [x] `cargo check` + `cargo test` green (`>99%` 6-DOF solve rate); dragging the 3D target gizmo articulates the arm smoothly across `Speed`, `Distance`, and `Manip1..3` modes.
 
 ### Milestone 4: MELFA-BASIC Parser, `FixedUpdate` Runner & Motion Telemetry
-- [ ] **Task 11:** Implement `melfa/ast.rs` & `melfa/parser.rs` (line-mapped lexer/parser for poses, `P_CURR`, `MOV`, `MVS`, `SPD`, `OVRD`, `DLY`, `HOPEN`/`HCLOSE`, `*LABEL`/`GOTO`, `FOR`/`NEXT`) + parser unit tests
-- [ ] **Task 12:** Implement `melfa/trajectory.rs` & `melfa/runner.rs` (trapezoidal velocity profile with live `OVRD` scaling, 1-shot IK `MOV`, per-tick `slerp`+IK `MVS` with singularity/reach fault halting) + headless motion tests
-- [ ] **Task 13:** Build `MELFA-BASIC IDE` (line numbers, green active / red fault highlights), `Pose Registers` (`Teach Current Pose`), 3D gripper/trail visuals, and `Motion Telemetry Plot` (`egui_plot`)
-- **Checkpoint 4:** `cargo check` + `cargo test` green; multi-line MELFA pick-and-place programs execute smoothly in `FixedUpdate` with accurate linear `MVS` paths, gripper visual updates, fault highlighting, and live motion telemetry graphs.
+- [x] **Task 11:** Implement `melfa/ast.rs` & `melfa/parser.rs` (line-mapped lexer/parser for poses, `P_CURR`, `MOV`, `MVS`, `SPD`, `OVRD`, `DLY`, `HOPEN`/`HCLOSE`, `*LABEL`/`GOTO`, `FOR`/`NEXT`) + parser unit tests
+- [x] **Task 12:** Implement `melfa/trajectory.rs` & `melfa/runner.rs` (trapezoidal velocity profile with live `OVRD` scaling, 1-shot IK `MOV`, per-tick `slerp`+IK `MVS` with singularity/reach fault halting) + headless motion tests
+- [x] **Task 13:** Build `MELFA-BASIC IDE` (line numbers, green active / red fault highlights), `Pose Registers` (`Teach Current Pose`), 3D gripper/trail visuals, and `Motion Telemetry Plot` (`egui_plot`)
+- **Checkpoint 4:** [x] `cargo check` + `cargo test` green; multi-line MELFA pick-and-place programs execute smoothly in `FixedUpdate` with accurate linear `MVS` paths, gripper visual updates, fault highlighting, and live motion telemetry graphs.
 
 ### Milestone 5: Desktop App Storage, Robot Packages, Polish & Release Build
 - [ ] **Task 14:** Implement `storage/` (`directories::ProjectDirs`, `app_state.ron` `DockState` & session persistence, self-contained `RobotPackage` `robot.toml` + `meshes/` + `programs/` load/save)
