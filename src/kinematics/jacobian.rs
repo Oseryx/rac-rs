@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn standard_dh_jacobian_matches_finite_differences_on_6dof_arm_with_tcp_offset() {
-        let mut chain = BuiltinPreset::Rv6s.build_chain();
+        let mut chain = BuiltinPreset::Rv4fl.build_chain();
         chain.tcp_offset = TcpOffset {
             xyz_m: [0.03, -0.02, 0.11],
             rpy_rad: [0.2, -0.35, 0.5],

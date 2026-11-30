@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use crate::cad_loader::RobotCadState;
 use crate::kinematics::{
     RobotState,
     dh::{DhConvention, JointType, TcpOffset},
@@ -22,6 +23,7 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
             return;
         };
 
+        let mut added_row = false;
         // 1. Header bar: Convention toggle + Add Joint + Home + TCP Flange Offset
         ui.horizontal_wrapped(|ui| {
             ui.label(egui::RichText::new("Convention:").strong());
@@ -49,6 +51,7 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
                 .clicked()
             {
                 robot.add_joint_row();
+                added_row = true;
             }
 
             if ui
@@ -324,6 +327,25 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
         } else if any_param_edited {
             robot.active_preset = None;
             robot.refresh_kinematics();
+        }
+        let new_dof = robot.chain.dof();
+        let _ = robot;
+
+        // Keep per-link CAD slots synchronized with structural DH row edits.
+        if (added_row || pending_action.is_some())
+            && let Some(mut cad) = world.get_resource_mut::<RobotCadState>()
+        {
+            if added_row {
+                cad.ensure_link_count(new_dof);
+            }
+            if let Some(action) = pending_action {
+                match action {
+                    RowAction::MoveUp(idx) => cad.swap_joint_slots(idx, idx - 1),
+                    RowAction::MoveDown(idx) => cad.swap_joint_slots(idx, idx + 1),
+                    RowAction::Duplicate(idx) => cad.insert_joint_slot(idx + 1),
+                    RowAction::Remove(idx) => cad.remove_joint_slot(idx),
+                }
+            }
         }
     });
 }

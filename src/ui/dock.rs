@@ -26,12 +26,8 @@ impl egui_dock::TabViewer for TabViewer<'_> {
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab) {
         match tab {
             Tab::SimulationView => {
-                let rect = ui.clip_rect();
-                self.viewport_rect = rect;
-                self.pointer_in_viewport = ui
-                    .ctx()
-                    .rect_contains_pointer(egui::LayerId::background(), rect.shrink(16.0));
-                tab.ui(ui, self.world);
+                self.viewport_rect = ui.clip_rect();
+                self.pointer_in_viewport = crate::ui::tabs::viewport::show(ui, self.world);
             }
             _ => {
                 tab.ui(ui, self.world);
@@ -41,6 +37,17 @@ impl egui_dock::TabViewer for TabViewer<'_> {
 
     fn clear_background(&self, tab: &Self::Tab) -> bool {
         !matches!(tab, Tab::SimulationView)
+    }
+
+    fn scroll_bars(&self, tab: &Self::Tab) -> [bool; 2] {
+        // Disable egui_dock's outer ScrollArea on the 3D viewport and self-scrolling panels
+        // so mouse wheel zoom and left-drag camera orbiting are never intercepted by egui.
+        match tab {
+            Tab::SimulationView | Tab::DhParameters | Tab::CadMeshes | Tab::JointJog => {
+                [false, false]
+            }
+            _ => [true, true],
+        }
     }
 
     fn context_menu(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab, _node: egui_dock::NodePath) {
@@ -66,6 +73,10 @@ impl egui_dock::TabViewer for TabViewer<'_> {
         }
         if ui.button("DH Parameters").clicked() {
             self.added_tab = Some((node, Tab::DhParameters));
+            ui.close();
+        }
+        if ui.button("CAD Link Meshes").clicked() {
+            self.added_tab = Some((node, Tab::CadMeshes));
             ui.close();
         }
         if ui.button("Joint Jog & Pose").clicked() {

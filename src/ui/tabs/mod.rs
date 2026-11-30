@@ -3,6 +3,7 @@ use bevy_inspector_egui::bevy_inspector::hierarchy::SelectedEntities;
 use egui_dock::{DockState, NodeIndex};
 use serde::{Deserialize, Serialize};
 
+pub mod cad_panel;
 pub mod dh_panel;
 pub mod hierarchy;
 pub mod inspector;
@@ -16,6 +17,7 @@ use self::plot::PlotTabState;
 pub enum Tab {
     SimulationView,
     DhParameters,
+    CadMeshes,
     JointJog,
     Plot(PlotTabState),
     Hierarchy,
@@ -27,6 +29,7 @@ impl Tab {
         match self {
             Tab::SimulationView => "3D Viewport".into(),
             Tab::DhParameters => "DH Parameters".into(),
+            Tab::CadMeshes => "CAD Link Meshes".into(),
             Tab::JointJog => "Joint Jog & Pose".into(),
             Tab::Plot(state) => state.title.clone().into(),
             Tab::Hierarchy => "Hierarchy".into(),
@@ -36,8 +39,11 @@ impl Tab {
 
     pub fn ui(&mut self, ui: &mut egui::Ui, world: &mut World) {
         match self {
-            Tab::SimulationView => viewport::show(ui, world),
+            Tab::SimulationView => {
+                let _ = viewport::show(ui, world);
+            }
             Tab::DhParameters => dh_panel::show(ui, world),
+            Tab::CadMeshes => cad_panel::show(ui, world),
             Tab::JointJog => jog_ik_panel::show(ui, world),
             Tab::Plot(state) => plot::show(ui, world, state),
             Tab::Hierarchy => hierarchy::show(ui, world),
@@ -71,6 +77,7 @@ impl Default for DockLayout {
             0.64,
             vec![
                 Tab::DhParameters,
+                Tab::CadMeshes,
                 Tab::Plot(PlotTabState::new("Motion Telemetry")),
             ],
         );

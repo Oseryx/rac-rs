@@ -70,6 +70,15 @@ pub fn show_menubar(ui: &mut egui::Ui, dock_layout: &mut DockLayout, world: &mut
                     robot.structure_generation = robot.structure_generation.wrapping_add(1);
                     robot.refresh_kinematics();
                 }
+                if let Some(mut cad) = world.get_resource_mut::<crate::cad_loader::RobotCadState>()
+                {
+                    cad.clear_all(0);
+                }
+                if let Some(mut view) =
+                    world.get_resource_mut::<crate::scene::visuals::SceneViewSettings>()
+                {
+                    view.show_skeleton = true;
+                }
                 *close = true;
             }
             ui.separator();
@@ -96,6 +105,10 @@ pub fn show_menubar(ui: &mut egui::Ui, dock_layout: &mut DockLayout, world: &mut
             }
             if ui.button("DH Parameters").clicked() {
                 focus_or_open_tab(state, |t| matches!(t, Tab::DhParameters), Tab::DhParameters);
+                *close = true;
+            }
+            if ui.button("CAD Link Meshes").clicked() {
+                focus_or_open_tab(state, |t| matches!(t, Tab::CadMeshes), Tab::CadMeshes);
                 *close = true;
             }
             if ui.button("Joint Jog & Pose").clicked() {

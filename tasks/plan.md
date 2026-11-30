@@ -63,10 +63,10 @@ Detailed task specifications, file lists, and verification commands are tracked 
 - **Checkpoint 1:** [x] `cargo check` + `cargo test` green; adding/editing DH rows and jogging Revolute/Prismatic joints updates the 3D robot and Z-up Tool Center Point readout live.
 
 ### Milestone 2: `.stl` / `.glb` CAD Mesh Upload, Calibration & Real Robot Assets
-- [ ] **Task 5:** Implement `cad_loader/` (`stl_io` in-memory `.stl` mesh builder + `EmbeddedAssetRegistry` `.glb` loader + async `rfd::AsyncFileDialog` task)
-- [ ] **Task 6:** Build `CAD Link Meshes` panel with per-link upload/clear, unit scale (`m`/`mm`), and live `(X, Y, Z, R, P, Y)` `CadMeshContainer` calibration
-- [ ] **Task 7:** Download real open-source industrial robot `.stl`/`.glb` link meshes (UR5 & Mitsubishi RV-series) into `assets/robots/` and calibrate link offsets
-- **Checkpoint 2:** `cargo check` + `cargo test` green; real industrial `.stl`/`.glb` robot links render cleanly aligned to DH frames and articulate accurately when jogged.
+- [x] **Task 5:** Implement `cad_loader/` (`stl_io` in-memory `.stl` mesh builder + `EmbeddedAssetRegistry` `.glb` loader + async `rfd::AsyncFileDialog` task)
+- [x] **Task 6:** Build `CAD Link Meshes` panel with per-link upload/clear, unit scale (`m`/`mm`), and live `(X, Y, Z, R, P, Y)` `CadMeshContainer` calibration
+- [x] **Task 7:** Download real open-source industrial robot `.stl`/`.glb` link meshes (UR5 & Mitsubishi RV-series) into `assets/robots/` and calibrate link offsets
+- **Checkpoint 2:** [x] `cargo check` + `cargo test` green; real industrial `.stl`/`.glb` robot links render cleanly aligned to DH frames and articulate accurately when jogged.
 
 ### Milestone 3: Pure-Rust TRAC-IK & Interactive 3D Target Gizmo
 - [ ] **Task 8:** Implement `ik/error.rs` & `ik/kdl_rr.rs` (6D pose twist error, SVD/DLS pseudoinverse, $2\pi$ limit wrapping, stall detection & random restarts)

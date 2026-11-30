@@ -88,11 +88,13 @@ fn draw_grid_gizmo(mut gizmos: Gizmos, settings: Res<GridSettings>) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_pick_events(
     mut dock_layout: ResMut<DockLayout>,
     mut click_events: MessageReader<PointerInput>,
     pointers: Query<&PointerInteraction>,
     button: Res<ButtonInput<KeyCode>>,
+    cameras: Query<&camera::PanOrbitCamera>,
     gizmo_targets: Query<(Entity, &GizmoTarget)>,
     gizmo_eligible: Query<(), With<InteractiveGizmoEntity>>,
     mut commands: Commands,
@@ -101,9 +103,11 @@ fn handle_pick_events(
         return;
     }
 
+    let was_camera_drag = cameras.iter().any(|c| c.drag_travel_px > 4.0);
+
     for event in click_events.read() {
-        if let PointerAction::Press(PointerButton::Primary) = event.action {
-            if gizmo_targets.iter().any(|(_, target)| target.is_focused()) {
+        if let PointerAction::Release(PointerButton::Primary) = event.action {
+            if was_camera_drag || gizmo_targets.iter().any(|(_, target)| target.is_focused()) {
                 continue;
             }
             for interaction in pointers.iter() {

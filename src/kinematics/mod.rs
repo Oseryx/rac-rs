@@ -34,7 +34,7 @@ pub struct RobotState {
 
 impl Default for RobotState {
     fn default() -> Self {
-        Self::from_preset(BuiltinPreset::Rv6s)
+        Self::from_preset(BuiltinPreset::Rv4fl)
     }
 }
 

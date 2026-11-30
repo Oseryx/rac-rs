@@ -125,14 +125,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Implement `src/cad_loader/` using `IoTaskPool` + `rfd::AsyncFileDialog` to pick `.stl`, `.glb`, and `.gltf` files asynchronously without blocking the UI thread. Parse `.stl` bytes in memory via `stl_io` into a Bevy `Mesh` (`PrimitiveTopology::TriangleList` with vertex positions and flat/smooth normals), and load `.glb`/`.gltf` raw bytes via Bevy's `EmbeddedAssetRegistry` (`embedded://`) and `GltfAssetLabel::Scene(0)`.
 
 **Acceptance criteria:**
-- [ ] Binary and ASCII `.stl` byte buffers parse into valid Bevy `Mesh` assets with computed normals and graceful error reporting on corrupt data.
-- [ ] `.glb` byte buffers register in `EmbeddedAssetRegistry` and spawn under the target link's `CadMeshContainer` without `std::fs` path assumptions in the mesh builder.
-- [ ] File selection uses `rfd::AsyncFileDialog` asynchronously without freezing rendering.
+- [x] Binary and ASCII `.stl` byte buffers parse into valid Bevy `Mesh` assets with computed normals and graceful error reporting on corrupt data.
+- [x] `.glb` byte buffers register in `EmbeddedAssetRegistry` and spawn under the target link's `CadMeshContainer` without `std::fs` path assumptions in the mesh builder.
+- [x] File selection uses `rfd::AsyncFileDialog` asynchronously without freezing rendering.
 
 **Verification:**
-- [ ] Tests pass: `cargo test cad_loader::`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Verify unit tests parse sample binary/ASCII STL buffers and reject malformed byte slices cleanly.
+- [x] Tests pass: `cargo test cad_loader::`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Verify unit tests parse sample binary/ASCII STL buffers and reject malformed byte slices cleanly.
 
 **Dependencies:** Task 3
 
@@ -151,14 +151,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Create `src/ui/tabs/cad_panel.rs` listing `Base (Link 0)` through `Link N`, allowing per-link `.stl`/`.glb` upload/clear, visibility toggles (for individual CAD meshes and the procedural skeleton), unit scale presets (`m 1.0x`, `mm 0.001x`, custom), quick orientation helpers (`+90° X`, `Zero Offset`), and live `(X, Y, Z)` (`m`) + `(Roll, Pitch, Yaw)` (`deg`) scrubbers updating `CadMeshContainer`'s local `Transform`.
 
 **Acceptance criteria:**
-- [ ] Each robot link (`Base` + `1..N`) can independently attach, hide, replace, or clear an `.stl` or `.glb` mesh.
-- [ ] Editing `(X, Y, Z, R, P, Y, Scale)` updates `CadMeshContainer`'s local `Transform` immediately without altering DH joint poses or TCP FK math.
-- [ ] Toggling procedural skeleton visibility allows viewing pure CAD meshes with optional joint RGB axes overlaid.
+- [x] Each robot link (`Base` + `1..N`) can independently attach, hide, replace, or clear an `.stl` or `.glb` mesh.
+- [x] Editing `(X, Y, Z, R, P, Y, Scale)` updates `CadMeshContainer`'s local `Transform` immediately without altering DH joint poses or TCP FK math.
+- [x] Toggling procedural skeleton visibility allows viewing pure CAD meshes with optional joint RGB axes overlaid.
 
 **Verification:**
-- [ ] Tests pass: `cargo test`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Upload an `.stl` and `.glb` onto two links, adjust `mm -> m` scale and RPY offsets, and jog joints to confirm meshes move rigidly with their links.
+- [x] Tests pass: `cargo test`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Upload an `.stl` and `.glb` onto two links, adjust `mm -> m` scale and RPY offsets, and jog joints to confirm meshes move rigidly with their links.
 
 **Dependencies:** Task 4, Task 5
 
@@ -177,14 +177,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Download open-source industrial manipulator link meshes (Universal Robots UR5 and a 6-DOF Mitsubishi MELFA RV-series arm from permissive ROS-Industrial / manufacturer description repositories) into `assets/robots/`, configure their exact DH tables and per-link CAD calibration offsets, and add integration tests verifying every link mesh loads cleanly.
 
 **Acceptance criteria:**
-- [ ] Real multi-link `.stl`/`.glb` meshes for at least two industrial 6-DOF manipulators (UR5 and Mitsubishi RV-series) are stored under `assets/robots/` with license attribution.
-- [ ] Loading these presets attaches all base + 6 link CAD meshes aligned accurately to their DH frames.
-- [ ] Automated test verifies every bundled `.stl`/`.glb` mesh file parses without error and produces non-empty triangle geometry.
+- [x] Real multi-link `.stl`/`.glb` meshes for at least two industrial 6-DOF manipulators (UR5 and Mitsubishi RV-series) are stored under `assets/robots/` with license attribution.
+- [x] Loading these presets attaches all base + 6 link CAD meshes aligned accurately to their DH frames.
+- [x] Automated test verifies every bundled `.stl`/`.glb` mesh file parses without error and produces non-empty triangle geometry.
 
 **Verification:**
-- [ ] Tests pass: `cargo test`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Select UR5 and Mitsubishi RV presets in `cargo run` and jog all 6 joints to visually confirm seamless mechanical articulation at every joint axis.
+- [x] Tests pass: `cargo test`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Select UR5 and Mitsubishi RV presets in `cargo run` and jog all 6 joints to visually confirm seamless mechanical articulation at every joint axis.
 
 **Dependencies:** Task 6
 
@@ -198,9 +198,9 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 ---
 
 ## Checkpoint: Milestone 2 (CAD Mesh Upload & Real Robot Calibration)
-- [ ] `cargo check` and `cargo test` pass
-- [ ] `.stl` and `.glb` uploads work via `rfd::AsyncFileDialog` with live `(X, Y, Z, R, P, Y, Scale)` calibration
-- [ ] Downloaded real industrial robot meshes (UR5 & Mitsubishi RV-series) load and articulate accurately
+- [x] `cargo check` and `cargo test` pass
+- [x] `.stl` and `.glb` uploads work via `rfd::AsyncFileDialog` with live `(X, Y, Z, R, P, Y, Scale)` calibration
+- [x] Downloaded real industrial robot meshes (UR5 & Mitsubishi RV-series) load and articulate accurately
 
 ---
 

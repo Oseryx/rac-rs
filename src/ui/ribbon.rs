@@ -90,6 +90,8 @@ pub fn load_preset_and_frame_camera(world: &mut World, preset: BuiltinPreset) {
     if let Some(mut robot) = world.get_resource_mut::<RobotState>() {
         robot.load_preset(preset);
     }
+    crate::cad_loader::load_bundled_cad_for_preset(world, preset);
+
     let (focus_h, radius) = preset.camera_framing();
     let mut cam_q = world.query::<(&mut Transform, &mut PanOrbitCamera)>();
     if let Ok((mut tf, mut pan_orbit)) = cam_q.single_mut(world) {
