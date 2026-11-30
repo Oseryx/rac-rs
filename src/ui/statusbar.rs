@@ -1,0 +1,89 @@
+use crate::scene::GridSettings;
+use bevy::prelude::*;
+use sysinfo::{ProcessesToUpdate, System, get_current_pid};
+
+#[derive(Resource)]
+pub struct AppMetrics {
+    sys: System,
+    pid: sysinfo::Pid,
+    timer: Timer,
+    num_cpus: f32,
+    pub memory_mb: f32,
+    pub cpu_percent: f32,
+}
+
+impl Default for AppMetrics {
+    fn default() -> Self {
+        let pid = get_current_pid().unwrap_or(sysinfo::Pid::from_u32(0));
+        let num_cpus = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1) as f32;
+
+        let mut sys = System::new();
+        // First sample to record baseline
+        sys.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
+
+        Self {
+            sys,
+            pid,
+            timer: Timer::from_seconds(1.0, TimerMode::Repeating),
+            num_cpus,
+            memory_mb: 0.0,
+            cpu_percent: 0.0,
+        }
+    }
+}
+
+pub fn update_app_metrics(time: Res<Time>, mut metrics: ResMut<AppMetrics>) {
+    if metrics.timer.tick(time.delta()).just_finished() {
+        let pid = metrics.pid;
+        let num_cpus = metrics.num_cpus;
+        metrics.sys.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
+        if let Some(process) = metrics.sys.process(pid) {
+            let memory_mb = process.memory() as f32 / (1024.0 * 1024.0);
+            // sysinfo returns sum of all core percentages (e.g. 180% on 8 cores = 22.5% system CPU)
+            let raw_cpu = process.cpu_usage();
+            let normalized_cpu = if num_cpus > 0.0 {
+                (raw_cpu / num_cpus).clamp(0.0, 100.0)
+            } else {
+                raw_cpu
+            };
+
+            metrics.memory_mb = memory_mb;
+            metrics.cpu_percent = normalized_cpu;
+        }
+    }
+}
+
+pub fn show_statusbar(ui: &mut egui::Ui, world: &mut World) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 12.0;
+
+        ui.label("Status: Ready");
+        ui.separator();
+
+        if let Some(grid) = world.get_resource::<GridSettings>() {
+            ui.label(format!("Mesh Size: {:.2} um", grid.cell_size));
+        }
+
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            // FPS Counter
+            if let Some(time) = world.get_resource::<Time>() {
+                let dt = time.delta_secs();
+                let fps = if dt > 0.0 { 1.0 / dt } else { 0.0 };
+                ui.label(format!("{:.0} FPS", fps));
+            }
+
+            ui.separator();
+
+            // CPU & RAM Process Metrics
+            if let Some(metrics) = world.get_resource::<AppMetrics>() {
+                ui.label(format!("RAM: {:.1} MB", metrics.memory_mb));
+                ui.label(format!("CPU: {:.1}%", metrics.cpu_percent));
+            }
+
+            ui.separator();
+            ui.label("FDTD Layout Mode");
+        });
+    });
+}
