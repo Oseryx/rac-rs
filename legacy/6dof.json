@@ -1,0 +1,65 @@
+{
+    "description": "6-DOF Articulated Robot Arm",
+    "params": [
+        {
+            "name": "Base Rotation",
+            "theta": 0.0,
+            "d": 0.45,
+            "a": 0.150,
+            "alpha": 90.0,
+            "joint_type": "revolute",
+            "min_val": -180.0,
+            "max_val": 180.0
+        },
+        {
+            "name": "Shoulder",
+            "theta": 90,
+            "d": 0.0,
+            "a": 0.560,
+            "alpha": 0.0,
+            "joint_type": "revolute",
+            "min_val": -90.0,
+            "max_val": 120.0
+        },
+        {
+            "name": "Elbow",
+            "theta": 0,
+            "d": 0.0,
+            "a": 0.080,
+            "alpha": 90.0,
+            "joint_type": "revolute",
+            "min_val": -150.0,
+            "max_val": 150.0
+        },
+        {
+            "name": "Wrist Pitch",
+            "theta": 0,
+            "d": 0.670,
+            "a": 0.0,
+            "alpha": -90,
+            "joint_type": "revolute",
+            "min_val": -100.0,
+            "max_val": 100.0
+        },
+        {
+            "name": "Wrist Roll",
+            "theta": 0.0,
+            "d": 0.0,
+            "a": 0.0,
+            "alpha": 90.0,
+            "joint_type": "revolute",
+            "min_val": -180.0,
+            "max_val": 180.0
+        },
+        {
+            "name": "Wrist Yawn",
+            "theta": 0.0,
+            "d": 0.097
+            "a": 0.0,
+            "alpha": 90.0,
+            "joint_type": "revolute",
+            "min_val": -180.0,
+            "max_val": 180.0
+        }
+    ]
+}

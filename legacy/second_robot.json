@@ -1,0 +1,45 @@
+{
+    "description": "Custom 4-DOF Articulated Robot Arm",
+    "params": [
+        {
+            "name": "Base Rotation",
+            "theta": 0.0,
+            "d": 0.3,
+            "a": 0.0,
+            "alpha": 0,
+            "joint_type": "revolute",
+            "min_val": -180.0,
+            "max_val": 180.0
+        },
+        {
+            "name": "Shoulder",
+            "theta": 90,
+            "d": 0.2,
+            "a": 0,
+            "alpha": 90,
+            "joint_type": "prismatic",
+            "min_val": 0.0,
+            "max_val": 0.4
+        },
+        {
+            "name": "Elbow",
+            "theta": 0,
+            "d": 0.2,
+            "a": 0,
+            "alpha": 90,
+            "joint_type": "prismatic",
+            "min_val": 0.0,
+            "max_val": 0.4
+        },
+        {
+            "name": "Wrist Pitch",
+            "theta": 0,
+            "d": 0.1,
+            "a": 0,
+            "alpha": 0,
+            "joint_type": "revolute",
+            "min_val": -100.0,
+            "max_val": 100.0
+        }
+    ]
+}
