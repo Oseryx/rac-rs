@@ -1,0 +1,19 @@
+' Universal Robots UR5 — 3-Slot Palletizing FOR Loop
+SERVO ON
+OVRD 100
+SPD 260
+HOPEN 1
+FOR M1 = 0 TO 2 STEP 1
+    MOV P1, -40
+    MVS P1
+    HCLOSE 1
+    DLY 0.15
+    MVS P1, -50
+    P_DROP = P2 + (0, M1 * 45, 0, 0, 0, 0)
+    MOV P_DROP, -40
+    MVS P_DROP
+    HOPEN 1
+    DLY 0.15
+    MVS P_DROP, -50
+NEXT M1
+END

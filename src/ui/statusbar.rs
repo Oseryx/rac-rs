@@ -146,6 +146,25 @@ pub fn show_statusbar(ui: &mut egui::Ui, world: &mut World) {
             ui.label(format!("Grid: {:.2} m", grid.cell_size));
         }
 
+        if let Some(banner) = world
+            .get_resource::<crate::storage::StorageManager>()
+            .and_then(|s| s.last_status_banner.as_deref())
+        {
+            ui.separator();
+            ui.label(
+                egui::RichText::new(banner)
+                    .small()
+                    .color(egui::Color32::from_rgb(135, 200, 250)),
+            );
+        } else {
+            ui.separator();
+            ui.label(
+                egui::RichText::new("Keys: F Frame • Space Run/Pause • G/R/Esc Gizmo")
+                    .small()
+                    .color(egui::Color32::from_gray(145)),
+            );
+        }
+
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             // FPS Counter
             if let Some(time) = world.get_resource::<Time>() {

@@ -475,4 +475,35 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn all_seven_presets_complete_their_paired_default_melfa_demo() {
+        for preset in BuiltinPreset::ALL {
+            let mut robot = RobotState::from_preset(preset);
+            let mut poses = PoseRegisters::from_preset_robot(&robot);
+            let mut gripper = GripperState::default();
+            let mut runner = MelfaRunner::with_source(preset.default_demo_program());
+
+            runner.start_or_resume();
+
+            let dt = 1.0 / 120.0;
+            for _ in 0..3600 {
+                runner.tick(dt, &mut robot, &mut poses, &mut gripper);
+                if runner.status == RunnerStatus::Completed {
+                    break;
+                }
+                if let RunnerStatus::Fault { line, message } = &runner.status {
+                    panic!(
+                        "Default demo program for {preset:?} faulted at line {line}: {message}"
+                    );
+                }
+            }
+
+            assert_eq!(
+                runner.status,
+                RunnerStatus::Completed,
+                "Default demo program for {preset:?} did not complete within 30 simulated seconds"
+            );
+        }
+    }
 }

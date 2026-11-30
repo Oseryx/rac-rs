@@ -121,7 +121,7 @@ impl IkTargetState {
             timeout: Duration::from_secs_f64(budget_ms * 1e-3),
             eps: self.tolerance,
             solve_type: self.solve_type,
-            bounds: TwistBounds::default(),
+            bounds: TwistBounds::auto_for_dof(robot.chain.dof()),
         };
 
         match TracIkSolver::solve(&robot.chain, &robot.joint_positions, &target_iso, &config) {

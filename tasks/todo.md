@@ -385,14 +385,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Implement `src/storage/` using `directories::ProjectDirs::from("io", "rac", "rac-rs")` to persist `app_state.ron` (`DockState<Tab>`, viewport overlay toggles, IK settings, recent robot packages, scratchpad script) automatically across sessions, and implement self-contained `RobotPackage` directories (`robot.toml` + `meshes/*.stl|*.glb` + `programs/*.mb`) opened and saved asynchronously via `rfd::AsyncFileDialog`.
 
 **Acceptance criteria:**
-- [ ] Rearranging `egui_dock` tabs, changing viewport toggles, or editing the scratchpad script persists to `<ProjectDirs>/app_state.ron` on exit and restores cleanly on next launch (falling back safely to defaults if corrupt).
-- [ ] Saving a custom robot with uploaded `.stl`/`.glb` link meshes writes `robot.toml`, copies mesh files into `meshes/`, and reloads identically from any directory.
-- [ ] Round-trip unit tests verify `RobotPackage` and `AppState` serialization in temporary directories.
+- [x] Rearranging `egui_dock` tabs, changing viewport toggles, or editing the scratchpad script persists to `<ProjectDirs>/app_state.ron` on exit and restores cleanly on next launch (falling back safely to defaults if corrupt).
+- [x] Saving a custom robot with uploaded `.stl`/`.glb` link meshes writes `robot.toml`, copies mesh files into `meshes/`, and reloads identically from any directory.
+- [x] Round-trip unit tests verify `RobotPackage` and `AppState` serialization in temporary directories.
 
 **Verification:**
-- [ ] Tests pass: `cargo test storage::`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Customize DH rows + CAD offsets + dock layout, save a Robot Package, restart `rac-rs`, and confirm workspace state and recent robots restore intact.
+- [x] Tests pass: `cargo test storage::`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Customize DH rows + CAD offsets + dock layout, save a Robot Package, restart `rac-rs`, and confirm workspace state and recent robots restore intact.
 
 **Dependencies:** Task 7, Task 13
 
@@ -412,14 +412,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Finalize the built-in robot preset catalog (`Mitsubishi RV-6S`, `Universal Robots UR5`, `Unimation PUMA 560`, `4-DOF SCARA`, `6-DOF Stanford Arm`, `3-DOF Spatial`, `2-DOF Planar`) with curated home poses, realistic joint velocity/angle limits, auto-framed camera distances, and ready-to-run MELFA-BASIC demo programs (`Pick & Place Cycle`, `Linear Square MVS Trace`, `Palletizing Grid FOR Loop`) wired into the `Presets` and `File` menus.
 
 **Acceptance criteria:**
-- [ ] Selecting any built-in robot preset loads its DH convention/rows, calibrated CAD meshes (where bundled), sample poses `P1..Pn`, sample MELFA script, and frames the 3D camera appropriately.
-- [ ] Every bundled sample MELFA-BASIC program executes from start to completion with zero IK faults on its paired robot preset.
-- [ ] Automated integration test runs each preset's default demo script headlessly through `MelfaRunner` to completion.
+- [x] Selecting any built-in robot preset loads its DH convention/rows, calibrated CAD meshes (where bundled), sample poses `P1..Pn`, sample MELFA script, and frames the 3D camera appropriately.
+- [x] Every bundled sample MELFA-BASIC program executes from start to completion with zero IK faults on its paired robot preset.
+- [x] Automated integration test runs each preset's default demo script headlessly through `MelfaRunner` to completion.
 
 **Verification:**
-- [ ] Tests pass: `cargo test`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Switch through all 7 presets in `cargo run` and run each preset's bundled MELFA demo program.
+- [x] Tests pass: `cargo test`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Switch through all 7 presets in `cargo run` and run each preset's bundled MELFA demo program.
 
 **Dependencies:** Task 14
 
@@ -438,14 +438,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Add ergonomic viewport/IDE shortcuts (`F` to frame active robot, `Space` to toggle MELFA Run/Pause when not typing in an input widget, `G`/`R`/`Esc` gizmo hints in status bar), refine empty states and error banners, resolve all `cargo clippy --all-targets -- -D warnings` diagnostics, and verify the optimized native `cargo build --release` binary.
 
 **Acceptance criteria:**
-- [ ] Keyboard shortcuts (`F`, `Space`, `G`, `R`, `Esc`) respect `egui::Context::wants_keyboard_input()` so typing in DH cells or the MELFA code editor never triggers viewport hotkeys.
-- [ ] `cargo clippy --all-targets -- -D warnings` reports zero warnings across the entire workspace.
-- [ ] `cargo build --release` and `cargo test --release` succeed cleanly.
+- [x] Keyboard shortcuts (`F`, `Space`, `G`, `R`, `Esc`) respect `egui::Context::wants_keyboard_input()` so typing in DH cells or the MELFA code editor never triggers viewport hotkeys.
+- [x] `cargo clippy --all-targets -- -D warnings` reports zero warnings across the entire workspace.
+- [x] `cargo build --release` and `cargo test --release` succeed cleanly.
 
 **Verification:**
-- [ ] Tests pass: `cargo test --release`
-- [ ] Build succeeds: `cargo clippy --all-targets -- -D warnings && cargo build --release`
-- [ ] Manual check: Run `./target/release/rac-rs` and perform a full end-to-end smoke check (DH edit, CAD calibration, 3D IK gizmo drag, MELFA playback, package save/load).
+- [x] Tests pass: `cargo test --release`
+- [x] Build succeeds: `cargo clippy --all-targets -- -D warnings && cargo build --release`
+- [x] Manual check: Run `./target/release/rac-rs` and perform a full end-to-end smoke check (DH edit, CAD calibration, 3D IK gizmo drag, MELFA playback, package save/load).
 
 **Dependencies:** Task 15
 
@@ -460,7 +460,7 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 ---
 
 ## Checkpoint: Milestone 5 (Complete Native Release)
-- [ ] All 16 tasks checked off and verified
-- [ ] `cargo test --release` passes 100%
-- [ ] `cargo clippy --all-targets -- -D warnings` passes with zero warnings
-- [ ] Native release binary builds cleanly via `cargo build --release` and satisfies all success criteria in [SPEC.md](file:///Users/anis/robot/SPEC.md)
+- [x] All 16 tasks checked off and verified
+- [x] `cargo test --release` passes 100%
+- [x] `cargo clippy --all-targets -- -D warnings` passes with zero warnings
+- [x] Native release binary builds cleanly via `cargo build --release` and satisfies all success criteria in [SPEC.md](file:///Users/anis/robot/SPEC.md)

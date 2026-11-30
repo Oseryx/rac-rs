@@ -7,7 +7,9 @@ use nalgebra::Isometry3;
 use rand::RngExt;
 use web_time::Instant;
 
-use crate::ik::error::{TwistBounds, compute_pose_error_twists, is_pose_converged};
+use crate::ik::error::{
+    TwistBounds, compute_pose_error_twists, is_pose_converged, mask_unconstrained_jacobian_rows,
+};
 use crate::kinematics::{
     dh::{DhJoint, JointType, KinematicChain},
     jacobian::{StackJacobian, evaluate_tcp_and_stack_jacobian},
@@ -114,6 +116,7 @@ pub fn solve_kdl_rr_once(
         if is_pose_converged(&e_rel, eps) {
             return Some(q);
         }
+        mask_unconstrained_jacobian_rows(&mut jac, target, bounds);
 
         seed_iters += 1;
         let err_sq = e_base.norm_squared();

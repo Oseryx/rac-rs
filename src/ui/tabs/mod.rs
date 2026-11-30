@@ -64,6 +64,7 @@ impl Tab {
 pub struct DockLayout {
     pub state: DockState<Tab>,
     pub open_menu: Option<&'static str>,
+    pub show_about_modal: bool,
     pub viewport_rect: egui::Rect,
     pub pointer_in_viewport: bool,
     pub selected_entities: SelectedEntities,
@@ -101,6 +102,7 @@ impl Default for DockLayout {
         Self {
             state,
             open_menu: None,
+            show_about_modal: false,
             viewport_rect: egui::Rect::NOTHING,
             pointer_in_viewport: false,
             selected_entities: SelectedEntities::default(),

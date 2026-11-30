@@ -181,10 +181,13 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
                                 {
                                     ui.ctx().copy_text(format_pose_assignment(key, pose));
                                 }
-                                if ui
-                                    .small_button("✕")
-                                    .on_hover_text("Delete pose register")
-                                    .clicked()
+                                if crate::ui::icons::action_icon_button(
+                                    ui,
+                                    crate::ui::icons::ActionIcon::Delete,
+                                    true,
+                                    "Delete pose register",
+                                )
+                                .clicked()
                                 {
                                     delete_key = Some(key.clone());
                                 }

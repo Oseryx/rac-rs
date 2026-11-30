@@ -81,7 +81,7 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
             }
 
             if ui
-                .button("✓ Verify")
+                .button("Verify")
                 .on_hover_text("Validate MELFA-BASIC syntax, labels, and FOR/IF blocks")
                 .clicked()
             {
@@ -101,8 +101,8 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
 
             ui.separator();
             egui::ComboBox::from_id_salt("melfa_sample_picker")
-                .selected_text("Load Sample ▾")
-                .width(155.0)
+                .selected_text("Load Sample")
+                .width(148.0)
                 .show_ui(ui, |ui| {
                     for sample in SampleProgram::ALL {
                         if ui.selectable_label(false, sample.label()).clicked() {
@@ -289,7 +289,7 @@ fn render_status_and_watch_strip(
             RunnerStatus::Running => ("▶ RUNNING", Color32::from_rgb(80, 225, 130)),
             RunnerStatus::Paused => ("⏸ PAUSED", Color32::from_rgb(245, 195, 80)),
             RunnerStatus::Stepping => ("⏭ STEPPING", Color32::from_rgb(110, 195, 250)),
-            RunnerStatus::Completed => ("✓ COMPLETED", Color32::from_rgb(95, 210, 165)),
+            RunnerStatus::Completed => ("[OK] COMPLETED", Color32::from_rgb(95, 210, 165)),
             RunnerStatus::Fault { .. } => ("! FAULT", Color32::from_rgb(245, 95, 95)),
         };
         ui.label(egui::RichText::new(badge_text).monospace().strong().color(badge_col));

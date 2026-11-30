@@ -1,0 +1,19 @@
+' Mitsubishi MELFA RV-4FL — Industrial Pick & Place Cycle
+10 SERVO ON
+20 OVRD 100
+30 JOVRD 80
+40 SPD 250
+50 HOPEN 1
+60 MOV P1, -45        ' Approach 45 mm back along TOOL-Z
+70 MVS P1             ' Linear plunge to pick pose P1
+80 DLY 0.20
+90 HCLOSE 1           ' Grasp part
+100 DLY 0.20
+110 MVS P1, -55       ' Retract linearly along TOOL-Z
+120 MOV P2, -45       ' Joint move above place pose P2
+130 MVS P2            ' Linear descent to place pose P2
+140 DLY 0.20
+150 HOPEN 1           ' Release part
+160 DLY 0.15
+170 MVS P2, -55       ' Retract cleanly
+180 END

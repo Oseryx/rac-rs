@@ -27,6 +27,22 @@ impl TwistBounds {
     pub fn is_all_zero(&self) -> bool {
         self.linear_m.iter().all(|&v| v == 0.0) && self.angular_rad.iter().all(|&v| v == 0.0)
     }
+
+    /// Selects physically appropriate pose-error deadzones for underactuated (`< 6`-DOF) manipulators
+    /// while keeping strict 6-DOF pose tracking for `>= 6`-DOF arms.
+    pub fn auto_for_dof(dof: usize) -> Self {
+        match dof {
+            0..=3 => Self {
+                linear_m: [0.0; 3],
+                angular_rad: [10.0, 10.0, 10.0],
+            },
+            4..=5 => Self {
+                linear_m: [0.0; 3],
+                angular_rad: [10.0, 10.0, 0.0],
+            },
+            _ => Self::default(),
+        }
+    }
 }
 
 /// Computes the spatial rotation error vector $\vec{e}_\omega = \log_{SO(3)}(R_{\text{target}} R_{\text{curr}}^T)$
@@ -102,6 +118,56 @@ pub fn compute_pose_error_twists(
 #[inline]
 pub fn is_pose_converged(rel_error: &Vector6<f64>, eps: f64) -> bool {
     rel_error.amax() <= eps
+}
+
+/// Projects out unconstrained target-frame rows (`bound >= pi` for rotation or `>= 10 m` for position)
+/// from `jac` so underactuated (`< 6`-DOF) manipulators do not waste degrees of freedom holding
+/// relaxed orientation/position axes stationary during Jacobian steps.
+pub fn mask_unconstrained_jacobian_rows(
+    jac: &mut crate::kinematics::jacobian::StackJacobian,
+    target: &Isometry3<f64>,
+    bounds: &TwistBounds,
+) {
+    if bounds.is_all_zero() {
+        return;
+    }
+
+    let lin_mask = Vector3::new(
+        if bounds.linear_m[0].abs() >= 10.0 { 0.0 } else { 1.0 },
+        if bounds.linear_m[1].abs() >= 10.0 { 0.0 } else { 1.0 },
+        if bounds.linear_m[2].abs() >= 10.0 { 0.0 } else { 1.0 },
+    );
+    let ang_mask = Vector3::new(
+        if bounds.angular_rad[0].abs() >= std::f64::consts::PI { 0.0 } else { 1.0 },
+        if bounds.angular_rad[1].abs() >= std::f64::consts::PI { 0.0 } else { 1.0 },
+        if bounds.angular_rad[2].abs() >= std::f64::consts::PI { 0.0 } else { 1.0 },
+    );
+
+    if lin_mask == Vector3::new(1.0, 1.0, 1.0) && ang_mask == Vector3::new(1.0, 1.0, 1.0) {
+        return;
+    }
+
+    let r_t: Matrix3<f64> = target.rotation.to_rotation_matrix().into_inner();
+    let r_t_inv = r_t.transpose();
+
+    for col in 0..jac.dof {
+        if lin_mask != Vector3::new(1.0, 1.0, 1.0) {
+            let v = Vector3::new(jac.cols[col][0], jac.cols[col][1], jac.cols[col][2]);
+            let v_rel = (r_t_inv * v).component_mul(&lin_mask);
+            let v_proj = r_t * v_rel;
+            jac.cols[col][0] = v_proj.x;
+            jac.cols[col][1] = v_proj.y;
+            jac.cols[col][2] = v_proj.z;
+        }
+        if ang_mask != Vector3::new(1.0, 1.0, 1.0) {
+            let w = Vector3::new(jac.cols[col][3], jac.cols[col][4], jac.cols[col][5]);
+            let w_rel = (r_t_inv * w).component_mul(&ang_mask);
+            let w_proj = r_t * w_rel;
+            jac.cols[col][3] = w_proj.x;
+            jac.cols[col][4] = w_proj.y;
+            jac.cols[col][5] = w_proj.z;
+        }
+    }
 }
 
 #[cfg(test)]

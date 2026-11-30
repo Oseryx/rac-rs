@@ -114,10 +114,13 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
                                                 .color(egui::Color32::from_rgb(95, 215, 135))
                                                 .monospace(),
                                         );
-                                        if ui
-                                            .small_button("✕")
-                                            .on_hover_text("Remove attached CAD mesh")
-                                            .clicked()
+                                        if crate::ui::icons::action_icon_button(
+                                            ui,
+                                            crate::ui::icons::ActionIcon::Delete,
+                                            true,
+                                            "Remove attached CAD mesh",
+                                        )
+                                        .clicked()
                                         {
                                             clear_request = Some(*link_idx);
                                         }

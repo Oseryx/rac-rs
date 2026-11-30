@@ -163,8 +163,12 @@ pub fn show_ribbon(ui: &mut egui::Ui, world: &mut World) {
 }
 
 pub fn load_preset_and_frame_camera(world: &mut World, preset: BuiltinPreset) {
+    if let Some(mut storage) = world.get_resource_mut::<crate::storage::StorageManager>() {
+        storage.active_package_dir = None;
+    }
     if let Some(mut runner) = world.get_resource_mut::<crate::melfa::runner::MelfaRunner>() {
-        runner.reset_cursor();
+        runner.source_code = preset.default_demo_program().to_string();
+        runner.compile_source();
     }
     if let Some(mut robot) = world.get_resource_mut::<RobotState>() {
         robot.load_preset(preset);

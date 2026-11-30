@@ -72,10 +72,10 @@ impl BuiltinPreset {
             ],
             Self::Puma560 => vec![
                 0.0,
-                45.0_f64.to_radians(),
-                -90.0_f64.to_radians(),
+                -25.0_f64.to_radians(),
+                25.0_f64.to_radians(),
                 0.0,
-                45.0_f64.to_radians(),
+                35.0_f64.to_radians(),
                 0.0,
             ],
             Self::Scara => vec![25.0_f64.to_radians(), -45.0_f64.to_radians(), 0.12, 0.0],
@@ -199,6 +199,100 @@ impl BuiltinPreset {
             Self::Rv4fl => Some(rv4fl_bundled_meshes(&self.build_chain())),
             Self::Ur5 => Some(ur5_bundled_meshes(&self.build_chain())),
             _ => None,
+        }
+    }
+
+    /// Returns a curated MELFA-BASIC V demo program tailored to this manipulator's workspace and DOF manifold.
+    pub fn default_demo_program(self) -> &'static str {
+        match self {
+            Self::Rv4fl => include_str!("../../assets/robots/rv4fl/programs/pick_and_place.mb"),
+            Self::Ur5 => include_str!("../../assets/robots/ur5/programs/palletizing.mb"),
+            Self::Puma560 => {
+                r#"' Unimation PUMA 560 — Precision Linear MVS Perimeter Trace
+SERVO ON
+OVRD 100
+SPD 240
+MOV P1
+DLY 0.15
+MVS P1 + (0, 80, 0, 0, 0, 0)
+MVS P1 + (0, 80, -70, 0, 0, 0)
+MVS P1 + (0, 0, -70, 0, 0, 0)
+MVS P1
+END
+"#
+            }
+            Self::Scara => {
+                r#"' 4-DOF SCARA — High-Speed Vertical Z-Quill Assembly Cycle
+SERVO ON
+OVRD 100
+SPD 260
+HOPEN 1
+MOV P1
+MVS P1 + (0, 0, -75, 0, 0, 0)   ' Plunge vertical Z-quill
+HCLOSE 1
+DLY 0.15
+MVS P1                          ' Retract quill
+MOV P2
+MVS P2 + (0, 0, -75, 0, 0, 0)   ' Insert at station P2
+HOPEN 1
+DLY 0.15
+MVS P2
+END
+"#
+            }
+            Self::Stanford => {
+                r#"' 6-DOF Stanford Arm — Prismatic Boom & Spherical Wrist Cycle
+SERVO ON
+OVRD 100
+SPD 230
+HOPEN 1
+MOV P1
+DLY 0.15
+MVS P1, -35
+HCLOSE 1
+DLY 0.15
+MOV P2
+HOPEN 1
+DLY 0.15
+MOV P3
+END
+"#
+            }
+            Self::Spatial3Dof => {
+                r#"' 3-DOF Spatial Arm — Multi-Waypoint Joint-Interpolated Cycle
+SERVO ON
+OVRD 100
+JOVRD 85
+FOR M1 = 1 TO 2 STEP 1
+    MOV P1
+    DLY 0.12
+    MOV P2
+    HCLOSE 1
+    DLY 0.12
+    MOV P3
+    HOPEN 1
+NEXT M1
+MOV P4
+END
+"#
+            }
+            Self::Planar2Dof => {
+                r#"' 2-DOF Planar Arm — Horizontal Sweep & Gripper Cycle
+SERVO ON
+OVRD 100
+JOVRD 90
+HOPEN 1
+MOV P1
+DLY 0.12
+HCLOSE 1
+MOV P2
+DLY 0.12
+MOV P3
+HOPEN 1
+MOV P4
+END
+"#
+            }
         }
     }
 }

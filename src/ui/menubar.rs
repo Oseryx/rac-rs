@@ -61,6 +61,7 @@ pub fn menu_button<R>(
 pub fn show_menubar(ui: &mut egui::Ui, dock_layout: &mut DockLayout, world: &mut World) {
     ui.horizontal(|ui| {
         menu_button(ui, "File", &mut dock_layout.open_menu, |ui, close| {
+            ui.set_min_width(240.0);
             if ui.button("New Empty Manipulator").clicked() {
                 if let Some(mut robot) = world.get_resource_mut::<RobotState>() {
                     robot.chain.name = "Custom Manipulator".into();
@@ -79,10 +80,140 @@ pub fn show_menubar(ui: &mut egui::Ui, dock_layout: &mut DockLayout, world: &mut
                 {
                     view.show_skeleton = true;
                 }
+                if let Some(mut storage) = world.get_resource_mut::<crate::storage::StorageManager>()
+                {
+                    storage.active_package_dir = None;
+                }
                 *close = true;
             }
+
+            ui.separator();
+
+            if ui.button("Open Robot Package (robot.toml)...").clicked() {
+                if let Some(mut storage) = world.get_resource_mut::<crate::storage::StorageManager>()
+                {
+                    storage.spawn_open_package_manifest_dialog();
+                }
+                *close = true;
+            }
+            if ui.button("Open Robot Package Folder...").clicked() {
+                if let Some(mut storage) = world.get_resource_mut::<crate::storage::StorageManager>()
+                {
+                    storage.spawn_open_package_folder_dialog();
+                }
+                *close = true;
+            }
+            if ui.button("Save Robot Package to Folder...").clicked() {
+                let args = {
+                    let r = world.get_resource::<RobotState>().cloned_for_dialog();
+                    let c = world
+                        .get_resource::<crate::cad_loader::RobotCadState>()
+                        .map(|c| c.clone_for_export());
+                    let p = world
+                        .get_resource::<crate::melfa::PoseRegisters>()
+                        .cloned();
+                    let s = world
+                        .get_resource::<crate::melfa::runner::MelfaRunner>()
+                        .map(|m| m.source_code.clone())
+                        .unwrap_or_default();
+                    (r, c, p, s)
+                };
+                if let (Some(r), Some(c), Some(p), s) = args
+                    && let Some(mut storage) =
+                        world.get_resource_mut::<crate::storage::StorageManager>()
+                {
+                    storage.spawn_save_package_dialog(&r, &c, &p, s);
+                }
+                *close = true;
+            }
+            if ui
+                .button("Save Current Robot to Local Library")
+                .on_hover_text("Persist this robot + CAD calibrations into your OS rac-rs library")
+                .clicked()
+            {
+                if let Err(err) = crate::storage::save_current_robot_to_local_library(world)
+                    && let Some(mut storage) =
+                        world.get_resource_mut::<crate::storage::StorageManager>()
+                {
+                    storage.last_status_banner = Some(format!("Library save error: {err}"));
+                }
+                *close = true;
+            }
+
+            let (library_items, recent_items) = world
+                .get_resource::<crate::storage::StorageManager>()
+                .map(|s| (s.list_library_packages(), s.recent_packages.clone()))
+                .unwrap_or_default();
+
+            let mut package_to_load: Option<std::path::PathBuf> = None;
+
+            if !library_items.is_empty() {
+                ui.separator();
+                ui.label(
+                    egui::RichText::new("Local Library")
+                        .small()
+                        .strong()
+                        .color(egui::Color32::from_gray(150)),
+                );
+                for (slug, path) in library_items.iter().take(6) {
+                    if ui.button(format!("  {slug}")).clicked() {
+                        package_to_load = Some(path.clone());
+                        *close = true;
+                    }
+                }
+            }
+
+            if !recent_items.is_empty() {
+                ui.separator();
+                ui.label(
+                    egui::RichText::new("Recent Packages")
+                        .small()
+                        .strong()
+                        .color(egui::Color32::from_gray(150)),
+                );
+                for path in recent_items.iter().take(5) {
+                    let short = path
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("package");
+                    if ui
+                        .button(format!("  {short}"))
+                        .on_hover_text(path.display().to_string())
+                        .clicked()
+                    {
+                        package_to_load = Some(path.clone());
+                        *close = true;
+                    }
+                }
+            }
+
+            if let Some(target_path) = package_to_load {
+                let _ = crate::storage::open_package_from_known_path(world, &target_path);
+            }
+
+            ui.separator();
+            if ui.button("Open MELFA Script (.mb)...").clicked() {
+                if let Some(mut storage) = world.get_resource_mut::<crate::storage::StorageManager>()
+                {
+                    storage.spawn_open_script_dialog();
+                }
+                *close = true;
+            }
+            if ui.button("Save MELFA Script As (.mb)...").clicked() {
+                let src = world
+                    .get_resource::<crate::melfa::runner::MelfaRunner>()
+                    .map(|r| r.source_code.clone())
+                    .unwrap_or_default();
+                if let Some(mut storage) = world.get_resource_mut::<crate::storage::StorageManager>()
+                {
+                    storage.spawn_save_script_dialog(src);
+                }
+                *close = true;
+            }
+
             ui.separator();
             if ui.button("Quit").clicked() {
+                crate::storage::flush_app_state_snapshot(world);
                 world.write_message(AppExit::Success);
                 *close = true;
             }
@@ -166,9 +297,32 @@ pub fn show_menubar(ui: &mut egui::Ui, dock_layout: &mut DockLayout, world: &mut
         });
 
         menu_button(ui, "Help", &mut dock_layout.open_menu, |ui, close| {
+            if ui.button("Keyboard & Mouse Shortcuts").clicked() {
+                dock_layout.show_about_modal = true;
+                *close = true;
+            }
             if ui.button("About rac-rs").clicked() {
+                dock_layout.show_about_modal = true;
                 *close = true;
             }
         });
     });
+}
+
+trait RobotDialogClone {
+    fn cloned_for_dialog(&self) -> Option<RobotState>;
+}
+
+impl RobotDialogClone for Option<&RobotState> {
+    fn cloned_for_dialog(&self) -> Option<RobotState> {
+        let r = (*self)?;
+        Some(RobotState {
+            active_preset: r.active_preset,
+            chain: r.chain.clone(),
+            joint_positions: r.joint_positions.clone(),
+            fk_cache: r.fk_cache.clone(),
+            tcp_pose: r.tcp_pose,
+            structure_generation: r.structure_generation,
+        })
+    }
 }

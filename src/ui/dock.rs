@@ -43,9 +43,13 @@ impl egui_dock::TabViewer for TabViewer<'_> {
         // Disable egui_dock's outer ScrollArea on the 3D viewport and self-scrolling panels
         // so mouse wheel zoom and left-drag camera orbiting are never intercepted by egui.
         match tab {
-            Tab::SimulationView | Tab::DhParameters | Tab::CadMeshes | Tab::JointJog => {
-                [false, false]
-            }
+            Tab::SimulationView
+            | Tab::DhParameters
+            | Tab::CadMeshes
+            | Tab::JointJog
+            | Tab::PoseRegisters
+            | Tab::MelfaEditor
+            | Tab::Plot(_) => [false, false],
             _ => [true, true],
         }
     }
@@ -81,6 +85,14 @@ impl egui_dock::TabViewer for TabViewer<'_> {
         }
         if ui.button("Joint Jog & IK").clicked() {
             self.added_tab = Some((node, Tab::JointJog));
+            ui.close();
+        }
+        if ui.button("Pose Registers").clicked() {
+            self.added_tab = Some((node, Tab::PoseRegisters));
+            ui.close();
+        }
+        if ui.button("MELFA-BASIC IDE").clicked() {
+            self.added_tab = Some((node, Tab::MelfaEditor));
             ui.close();
         }
         if ui.button("Motion Telemetry").clicked() {
@@ -186,5 +198,48 @@ pub fn show_ui_system(world: &mut World) {
                     dock_layout.state.main_surface_mut()[node_path.node].append_tab(new_tab);
                 }
             });
+
+        if dock_layout.show_about_modal {
+            show_about_and_shortcuts_modal(&ctx, &mut dock_layout.show_about_modal);
+        }
     });
+}
+
+fn show_about_and_shortcuts_modal(ctx: &egui::Context, open: &mut bool) {
+    egui::Window::new("About rac-rs & Keyboard Shortcuts")
+        .open(open)
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+        .show(ctx, |ui| {
+            ui.set_min_width(420.0);
+            ui.heading("rac-rs — 3D Robotic Arm & MELFA-BASIC V Simulator");
+            ui.label(
+                egui::RichText::new("100% Pure-Rust DH Kinematics • Concurrent TRAC-IK • 120 Hz FixedUpdate Emulator")
+                    .color(egui::Color32::from_gray(165))
+                    .small(),
+            );
+            ui.separator();
+
+            ui.label(egui::RichText::new("Viewport & Simulation Shortcuts").strong());
+            egui::Grid::new("rac_rs_shortcuts_grid")
+                .striped(true)
+                .num_columns(2)
+                .spacing([18.0, 5.0])
+                .show(ui, |ui| {
+                    for (shortcut, desc) in [
+                        ("Left / Right Drag", "Orbit 3D camera around manipulator"),
+                        ("Shift / Middle Drag", "Pan 3D camera target"),
+                        ("Mouse Wheel", "Zoom 3D camera in / out"),
+                        ("Click Z-Up Triad", "Snap camera to ±X, ±Y, or ±Z robotics axis"),
+                        ("F", "Frame active manipulator in 3D viewport"),
+                        ("Space", "Toggle MELFA-BASIC Run / Pause"),
+                        ("G / R / Esc", "3D IK Target Gizmo: Translate / Rotate / Both"),
+                    ] {
+                        ui.label(egui::RichText::new(shortcut).monospace().strong());
+                        ui.label(desc);
+                        ui.end_row();
+                    }
+                });
+        });
 }

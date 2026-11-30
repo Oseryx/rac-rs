@@ -680,7 +680,7 @@ impl MelfaRunner {
                             timeout: Duration::from_millis(12),
                             eps: 1e-5,
                             solve_type: TracIkSolveType::Distance,
-                            bounds: TwistBounds::default(),
+                            bounds: TwistBounds::auto_for_dof(robot.chain.dof()),
                         };
                         TracIkSolver::solve(&robot.chain, &q_start, &target_iso, &config)
                             .map(|sol| sol.q)
@@ -1033,6 +1033,7 @@ fn solve_cartesian_step_ik(
     q_prev: &[f64],
     target_iso: &Isometry3<f64>,
 ) -> Result<Vec<f64>, String> {
+    let bounds = TwistBounds::auto_for_dof(chain.dof());
     // Fast local damped-Jacobian tracking (~5-15 µs) keeps `MVS` strictly on the current posture branch.
     let abort = AtomicBool::new(false);
     let fast_deadline = Instant::now() + Duration::from_micros(450);
@@ -1040,7 +1041,7 @@ fn solve_cartesian_step_ik(
         chain,
         q_prev,
         target_iso,
-        &TwistBounds::default(),
+        &bounds,
         1e-5,
         fast_deadline,
         &abort,
@@ -1057,7 +1058,7 @@ fn solve_cartesian_step_ik(
         timeout: Duration::from_millis(4),
         eps: 1e-5,
         solve_type: TracIkSolveType::Distance,
-        bounds: TwistBounds::default(),
+        bounds,
     };
 
     match TracIkSolver::solve(chain, q_prev, target_iso, &config) {

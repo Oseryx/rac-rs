@@ -8,7 +8,9 @@ use nalgebra::{DMatrix, Isometry3, Matrix3, Vector3, Vector6};
 use web_time::Instant;
 
 use crate::ik::{
-    error::{TwistBounds, compute_pose_error_twists, is_pose_converged},
+    error::{
+        TwistBounds, compute_pose_error_twists, is_pose_converged, mask_unconstrained_jacobian_rows,
+    },
     kdl_rr::random_joint_seed,
 };
 use crate::kinematics::{
@@ -188,6 +190,7 @@ pub fn solve_nl_opt_once(
         if is_pose_converged(&e_rel, eps) {
             return Some(q);
         }
+        mask_unconstrained_jacobian_rows(&mut jac_err, target, bounds);
 
         seed_iters += 1;
         if cost < best_seed_cost * 0.95 {

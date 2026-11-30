@@ -359,8 +359,8 @@ pub fn melfa_rpy_deg_to_isometry(x_mm: f64, y_mm: f64, z_mm: f64, a_deg: f64, b_
 
 ## 10. Success Criteria
 
-- [ ] `cargo build --release`, `cargo test`, and `cargo clippy --all-targets -- -D warnings` pass cleanly on native desktop with zero C/C++ FFI dependencies.
-- [ ] Users can dynamically add, edit, reorder, and delete DH joint rows, switch between `Standard` and `Modified` DH, and jog Revolute/Prismatic joints with real-time 3D frame updates.
-- [ ] Real downloaded industrial robot `.stl`/`.glb` meshes (e.g., Mitsubishi MELFA RV-series and Universal Robots UR5) load cleanly with calibrated per-link `(X, Y, Z, R, P, Y, Scale)` offsets and persist inside `RobotPackage` folders + OS `app_state.ron`.
-- [ ] Dragging the 3D `transform-gizmo-bevy` target solves pure-Rust dual-thread TRAC-IK in real time across `Speed`, `Distance`, and `Manip1..3` modes.
-- [ ] Multi-line MELFA-BASIC scripts execute `MOV`, `MVS`, `SPD`, `OVRD`, `DLY`, `HOPEN`/`HCLOSE`, `GOTO`, and `FOR`/`NEXT` inside `FixedUpdate`, highlighting active/faulting lines and streaming joint & Tool Center Point telemetry to the plot panel.
+- [x] `cargo build --release`, `cargo test`, and `cargo clippy --all-targets -- -D warnings` pass cleanly on native desktop with zero C/C++ FFI dependencies.
+- [x] Users can dynamically add, edit, reorder, and delete DH joint rows, switch between `Standard` and `Modified` DH, and jog Revolute/Prismatic joints with real-time 3D frame updates.
+- [x] Real downloaded industrial robot `.stl`/`.glb` meshes (e.g., Mitsubishi MELFA RV-series and Universal Robots UR5) load cleanly with calibrated per-link `(X, Y, Z, R, P, Y, Scale)` offsets and persist inside `RobotPackage` folders + OS `app_state.ron`.
+- [x] Dragging the 3D `transform-gizmo-bevy` target solves pure-Rust dual-thread TRAC-IK in real time across `Speed`, `Distance`, and `Manip1..3` modes.
+- [x] Multi-line MELFA-BASIC scripts execute `MOV`, `MVS`, `SPD`, `OVRD`, `DLY`, `HOPEN`/`HCLOSE`, `GOTO`, and `FOR`/`NEXT` inside `FixedUpdate`, highlighting active/faulting lines and streaming joint & Tool Center Point telemetry to the plot panel.

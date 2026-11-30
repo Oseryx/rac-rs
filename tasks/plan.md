@@ -81,10 +81,10 @@ Detailed task specifications, file lists, and verification commands are tracked 
 - **Checkpoint 4:** [x] `cargo check` + `cargo test` green; multi-line MELFA pick-and-place programs execute smoothly in `FixedUpdate` with accurate linear `MVS` paths, gripper visual updates, fault highlighting, and live motion telemetry graphs.
 
 ### Milestone 5: Desktop App Storage, Robot Packages, Polish & Release Build
-- [ ] **Task 14:** Implement `storage/` (`directories::ProjectDirs`, `app_state.ron` `DockState` & session persistence, self-contained `RobotPackage` `robot.toml` + `meshes/` + `programs/` load/save)
-- [ ] **Task 15:** Bundle complete industrial presets & sample MELFA programs (`rv6s`, `ur5`, `puma560`, `scara`, `stanford`, `3dof_spatial`, `2dof_planar`) + wire `File` / `Presets` / `Recent` menus
-- [ ] **Task 16:** Final UX polish, keyboard shortcuts (`F` frame robot, `Space` run/pause), Clippy zero-warnings audit, and `cargo build --release` verification
-- **Checkpoint 5 (Complete):** All unit/integration tests pass, `cargo clippy --all-targets -- -D warnings` is clean, and `cargo build --release` produces a polished native desktop binary.
+- [x] **Task 14:** Implement `storage/` (`directories::ProjectDirs`, `app_state.ron` `DockState` & session persistence, self-contained `RobotPackage` `robot.toml` + `meshes/` + `programs/` load/save)
+- [x] **Task 15:** Bundle complete industrial presets & sample MELFA programs (`rv6s`, `ur5`, `puma560`, `scara`, `stanford`, `3dof_spatial`, `2dof_planar`) + wire `File` / `Presets` / `Recent` menus
+- [x] **Task 16:** Final UX polish, keyboard shortcuts (`F` frame robot, `Space` run/pause), Clippy zero-warnings audit, and `cargo build --release` verification
+- **Checkpoint 5 (Complete):** [x] All unit/integration tests pass, `cargo clippy --all-targets -- -D warnings` is clean, and `cargo build --release` produces a polished native desktop binary.
 
 ---
 

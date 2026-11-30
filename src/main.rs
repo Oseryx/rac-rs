@@ -7,6 +7,7 @@ pub mod ik;
 pub mod kinematics;
 pub mod melfa;
 pub mod scene;
+pub mod storage;
 pub mod ui;
 
 use crate::cad_loader::CadLoaderPlugin;
@@ -14,6 +15,7 @@ use crate::ik::IkPlugin;
 use crate::kinematics::KinematicsPlugin;
 use crate::melfa::MelfaPlugin;
 use crate::scene::ScenePlugin;
+use crate::storage::StoragePlugin;
 use crate::ui::UiPlugin;
 
 fn main() {
@@ -36,6 +38,7 @@ fn main() {
         .add_plugins(IkPlugin)
         .add_plugins(MelfaPlugin)
         .add_plugins(UiPlugin)
+        .add_plugins(StoragePlugin)
         // Use continuous focused updates (capped by FramepacePlugin) and 60 Hz background ticks
         // so FixedUpdate trajectory execution and async file dialogs never stall when the mouse is idle.
         .insert_resource(bevy::winit::WinitSettings::game())

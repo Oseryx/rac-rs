@@ -8,6 +8,7 @@ use crate::kinematics::{
     RobotState,
     dh::{DhConvention, JointType, TcpOffset},
 };
+use crate::ui::icons::{ActionIcon, action_icon_button};
 
 #[derive(Clone, Copy)]
 enum RowAction {
@@ -268,37 +269,38 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) {
 
                             ui.horizontal(|ui| {
                                 ui.spacing_mut().item_spacing.x = 3.0;
-                                if ui
-                                    .add_enabled(idx > 0, egui::Button::new("↑").small())
-                                    .on_hover_text("Move joint up")
+                                if action_icon_button(ui, ActionIcon::MoveUp, idx > 0, "Move joint up")
                                     .clicked()
                                 {
                                     pending_action = Some(RowAction::MoveUp(idx));
                                 }
-                                if ui
-                                    .add_enabled(idx + 1 < dof, egui::Button::new("↓").small())
-                                    .on_hover_text("Move joint down")
-                                    .clicked()
+                                if action_icon_button(
+                                    ui,
+                                    ActionIcon::MoveDown,
+                                    idx + 1 < dof,
+                                    "Move joint down",
+                                )
+                                .clicked()
                                 {
                                     pending_action = Some(RowAction::MoveDown(idx));
                                 }
-                                if ui
-                                    .add(egui::Button::new("⧉").small())
-                                    .on_hover_text("Duplicate joint row")
-                                    .clicked()
+                                if action_icon_button(
+                                    ui,
+                                    ActionIcon::Duplicate,
+                                    true,
+                                    "Duplicate joint row",
+                                )
+                                .clicked()
                                 {
                                     pending_action = Some(RowAction::Duplicate(idx));
                                 }
-                                if ui
-                                    .add(
-                                        egui::Button::new(
-                                            egui::RichText::new("✕")
-                                                .color(egui::Color32::from_rgb(235, 95, 95)),
-                                        )
-                                        .small(),
-                                    )
-                                    .on_hover_text("Delete joint row")
-                                    .clicked()
+                                if action_icon_button(
+                                    ui,
+                                    ActionIcon::Delete,
+                                    true,
+                                    "Delete joint row",
+                                )
+                                .clicked()
                                 {
                                     pending_action = Some(RowAction::Remove(idx));
                                 }
