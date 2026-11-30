@@ -3,11 +3,13 @@ use bevy_inspector_egui::DefaultInspectorConfigPlugin;
 use transform_gizmo_bevy::TransformGizmoPlugin;
 
 pub mod cad_loader;
+pub mod ik;
 pub mod kinematics;
 pub mod scene;
 pub mod ui;
 
 use crate::cad_loader::CadLoaderPlugin;
+use crate::ik::IkPlugin;
 use crate::kinematics::KinematicsPlugin;
 use crate::scene::ScenePlugin;
 use crate::ui::UiPlugin;
@@ -29,6 +31,7 @@ fn main() {
         .add_plugins(KinematicsPlugin)
         .add_plugins(ScenePlugin)
         .add_plugins(CadLoaderPlugin)
+        .add_plugins(IkPlugin)
         .add_plugins(UiPlugin)
         // Use continuous focused updates (capped by FramepacePlugin) and 60 Hz background ticks
         // so FixedUpdate trajectory execution and async file dialogs never stall when the mouse is idle.

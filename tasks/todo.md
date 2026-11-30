@@ -211,14 +211,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Create `src/ik/error.rs` (Z-up $SE(3)$ base-frame twist residual via shortest-arc quaternion $\log_{SO(3)}$, target-relative `diffRelative` convergence check, and `TwistBounds`) and `src/ik/kdl_rr.rs` implementing singularity-damped SVD / Damped Least Squares pseudoinverse stepping, $2\pi$ revolute limit wrapping + `[q_min, q_max]` clamping, local-minimum stall detection, and uniform random restarts.
 
 **Acceptance criteria:**
-- [ ] 6D pose residual handles antipodal quaternions ($q$ vs $-q$) smoothly without $2\pi$ sign-flip discontinuities.
-- [ ] `KdlRrSolver` escapes joint-limit stalls via uniform random restarts inside `[q_min, q_max]` and respects an `&AtomicBool` abort signal and deadline.
-- [ ] Unit tests solve reachable 6-DOF targets within `1e-5` pose tolerance while respecting hard joint bounds.
+- [x] 6D pose residual handles antipodal quaternions ($q$ vs $-q$) smoothly without $2\pi$ sign-flip discontinuities.
+- [x] `KdlRrSolver` escapes joint-limit stalls via uniform random restarts inside `[q_min, q_max]` and respects an `&AtomicBool` abort signal and deadline.
+- [x] Unit tests solve reachable 6-DOF targets within `1e-5` pose tolerance while respecting hard joint bounds.
 
 **Verification:**
-- [ ] Tests pass: `cargo test ik::`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Inspect test logs confirming zero NaNs near kinematic singularities (e.g., fully outstretched arm $\theta_3 = 0$).
+- [x] Tests pass: `cargo test ik::`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Inspect test logs confirming zero NaNs near kinematic singularities (e.g., fully outstretched arm $\theta_3 = 0$).
 
 **Dependencies:** Task 2
 
@@ -236,14 +236,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Create `src/ik/nl_opt.rs` (active-set subspace Gauss-Newton / L-BFGS-B minimizing $\frac{1}{2}\|\vec{e}\|_W^2$ over artificial box bounds with projected Armijo backtracking line search and random restarts), `src/ik/metrics.rs` (`Distance` squared joint displacement and Tsai-penalized singular-value `Manip1`, `Manip2`, `Manip3`), and `src/ik/trac_ik.rs` running Solver A and Solver B concurrently in `std::thread::scope` with shared `AtomicBool` early exit and deduplicated candidate ranking.
 
 **Acceptance criteria:**
-- [ ] `TracIkSolver` runs `KdlRrSolver` and `NonlinearBoxOptimizer` concurrently via `std::thread::scope`, aborting early in `Speed` mode and collecting optimal candidates until timeout in `Distance` and `Manip1..3` modes.
-- [ ] Randomized 100-pose FK $\to$ IK benchmark on 6-DOF UR5, PUMA 560, and RV-6S achieves `>99%` solve rate within `5 ms` per pose with pose residual `< 1e-5`.
-- [ ] Unreachable targets (`2x` robot reach) terminate cleanly at timeout returning `Err(IkError::Unreachable)` without modifying joints.
+- [x] `TracIkSolver` runs `KdlRrSolver` and `NonlinearBoxOptimizer` concurrently via `std::thread::scope`, aborting early in `Speed` mode and collecting optimal candidates until timeout in `Distance` and `Manip1..3` modes.
+- [x] Randomized 100-pose FK $\to$ IK benchmark on 6-DOF UR5, PUMA 560, and RV-6S achieves `>99%` solve rate within `5 ms` per pose with pose residual `< 1e-5`.
+- [x] Unreachable targets (`2x` robot reach) terminate cleanly at timeout returning `Err(IkError::Unreachable)` without modifying joints.
 
 **Verification:**
-- [ ] Tests pass: `cargo test ik:: -- --nocapture`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Review benchmark test summary (solve rate % and median microsecond solve time).
+- [x] Tests pass: `cargo test ik:: -- --nocapture`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Review benchmark test summary (solve rate % and median microsecond solve time).
 
 **Dependencies:** Task 8
 
@@ -262,14 +262,14 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 **Description:** Spawn top-level `IkTargetMarker` in Bevy world space bridged via `zup_to_bevy_world` / `bevy_world_to_zup`, attach `GizmoTarget` (`transform-gizmo-bevy` translate + rotate modes, `GizmoOrientation::Local`), restrict viewport click-picking so only `IkTargetMarker` receives `GizmoTarget`, and connect live gizmo dragging + numeric IK target inputs + solver telemetry (`µs` latency, mode, status) into `jog_ik_panel.rs` and `statusbar.rs`.
 
 **Acceptance criteria:**
-- [ ] Dragging `IkTargetMarker` translation arrows or rotation rings smoothly drives the 3D robot's end-effector to follow in real time via `TracIkSolver`.
-- [ ] Dragging the gizmo outside workspace reach tints the target indicator red and reports `Unreachable` in the UI without panicking or corrupting joint angles.
-- [ ] Clicking `"Sync Target <- Current Pose"` snaps the 3D gizmo cleanly onto the current Tool Center Point frame.
+- [x] Dragging `IkTargetMarker` translation arrows or rotation rings smoothly drives the 3D robot's end-effector to follow in real time via `TracIkSolver`.
+- [x] Dragging the gizmo outside workspace reach tints the target indicator red and reports `Unreachable` in the UI without panicking or corrupting joint angles.
+- [x] Clicking `"Sync Target <- Current Pose"` snaps the 3D gizmo cleanly onto the current Tool Center Point frame.
 
 **Verification:**
-- [ ] Tests pass: `cargo test`
-- [ ] Build succeeds: `cargo check`
-- [ ] Manual check: Drag and rotate the 3D target gizmo across the workspace in `Speed`, `Distance`, and `Manip1` modes while monitoring microsecond solve latency in the status bar.
+- [x] Tests pass: `cargo test`
+- [x] Build succeeds: `cargo check`
+- [x] Manual check: Drag and rotate the 3D target gizmo across the workspace in `Speed`, `Distance`, and `Manip1` modes while monitoring microsecond solve latency in the status bar.
 
 **Dependencies:** Task 4, Task 9
 
@@ -285,9 +285,9 @@ Canonical architecture & UI spec: [SPEC.md](file:///Users/anis/robot/SPEC.md) | 
 ---
 
 ## Checkpoint: Milestone 3 (Pure-Rust TRAC-IK & Interactive 3D Gizmo)
-- [ ] `cargo check` and `cargo test` pass (`>99%` 6-DOF benchmark convergence)
-- [ ] Dual-thread pure-Rust TRAC-IK supports `Speed`, `Distance`, and `Manip1..3`
-- [ ] 3D `transform-gizmo-bevy` target manipulation solves IK smoothly at interactive frame rates
+- [x] `cargo check` and `cargo test` pass (`>99%` 6-DOF benchmark convergence)
+- [x] Dual-thread pure-Rust TRAC-IK supports `Speed`, `Distance`, and `Manip1..3`
+- [x] 3D `transform-gizmo-bevy` target manipulation solves IK smoothly at interactive frame rates
 
 ---
 

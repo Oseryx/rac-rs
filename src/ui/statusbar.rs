@@ -1,3 +1,4 @@
+use crate::ik::{IkTargetState, IkTelemetry};
 use crate::kinematics::RobotState;
 use crate::scene::GridSettings;
 use bevy::prelude::*;
@@ -81,6 +82,35 @@ pub fn show_statusbar(ui: &mut egui::Ui, world: &mut World) {
         }
 
         ui.separator();
+
+        if let Some(ik) = world.get_resource::<IkTargetState>() {
+            match &ik.telemetry {
+                IkTelemetry::Idle => {
+                    ui.label("IK: Ready (G/R/Esc)");
+                }
+                IkTelemetry::Solved {
+                    elapsed_us,
+                    winner,
+                    mode,
+                    ..
+                } => {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "IK: {elapsed_us} µs ({} • {mode:?})",
+                            winner.label()
+                        ))
+                        .color(egui::Color32::from_rgb(90, 215, 130)),
+                    );
+                }
+                IkTelemetry::Unreachable { .. } => {
+                    ui.label(
+                        egui::RichText::new("IK: Unreachable")
+                            .color(egui::Color32::from_rgb(245, 95, 95)),
+                    );
+                }
+            }
+            ui.separator();
+        }
 
         if let Some(grid) = world.get_resource::<GridSettings>() {
             ui.label(format!("Grid: {:.2} m", grid.cell_size));

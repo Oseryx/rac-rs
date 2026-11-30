@@ -513,28 +513,34 @@ fn cylinder_between(a: Vec3, b: Vec3, radius: f32) -> Option<Transform> {
     })
 }
 
-/// Draws RGB coordinate axes (`X = Red`, `Y = Green`, `Z = Blue`) for Base $F_0$, all joint frames, and TCP.
+/// Draws RGB coordinate axes (`X = Red`, `Y = Green`, `Z = Blue`) for Base $F_0$, all joint frames, TCP, and IK target.
 pub fn draw_joint_frame_gizmos(
     mut gizmos: Gizmos,
     settings: Res<SceneViewSettings>,
+    ik_state: Option<Res<crate::ik::IkTargetState>>,
     frames: Query<&GlobalTransform, With<JointFrameVisual>>,
     tcp_frames: Query<&GlobalTransform, With<TcpFrameEntity>>,
+    ik_markers: Query<&GlobalTransform, With<crate::ik::IkTargetMarker>>,
 ) {
-    if !settings.show_joint_axes {
-        return;
-    }
-
-    let len = settings.axis_length_m;
     let col_x = Color::srgb(0.95, 0.22, 0.22);
     let col_y = Color::srgb(0.22, 0.88, 0.35);
     let col_z = Color::srgb(0.25, 0.52, 0.98);
+    let len = settings.axis_length_m;
 
-    for gtf in frames.iter() {
-        draw_rgb_triad(&mut gizmos, gtf, len, col_x, col_y, col_z);
+    if settings.show_joint_axes {
+        for gtf in frames.iter() {
+            draw_rgb_triad(&mut gizmos, gtf, len, col_x, col_y, col_z);
+        }
+
+        for gtf in tcp_frames.iter() {
+            draw_rgb_triad(&mut gizmos, gtf, len * 1.25, col_x, col_y, col_z);
+        }
     }
 
-    for gtf in tcp_frames.iter() {
-        draw_rgb_triad(&mut gizmos, gtf, len * 1.25, col_x, col_y, col_z);
+    if ik_state.is_some_and(|s| s.show_target_gizmo) {
+        for gtf in ik_markers.iter() {
+            draw_rgb_triad(&mut gizmos, gtf, len * 1.35, col_x, col_y, col_z);
+        }
     }
 }
 

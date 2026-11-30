@@ -69,10 +69,10 @@ Detailed task specifications, file lists, and verification commands are tracked 
 - **Checkpoint 2:** [x] `cargo check` + `cargo test` green; real industrial `.stl`/`.glb` robot links render cleanly aligned to DH frames and articulate accurately when jogged.
 
 ### Milestone 3: Pure-Rust TRAC-IK & Interactive 3D Target Gizmo
-- [ ] **Task 8:** Implement `ik/error.rs` & `ik/kdl_rr.rs` (6D pose twist error, SVD/DLS pseudoinverse, $2\pi$ limit wrapping, stall detection & random restarts)
-- [ ] **Task 9:** Implement `ik/nl_opt.rs`, `ik/metrics.rs` & `ik/trac_ik.rs` (active-set box optimizer, Tsai-penalized `Manip1..3`, concurrent `std::thread::scope` dual-solver race) + 100-pose benchmark tests
-- [ ] **Task 10:** Spawn top-level `IkTargetMarker` with `transform-gizmo-bevy` 6-DOF handles and wire live IK solving + telemetry into `Joint Jog & IK` and `statusbar.rs`
-- **Checkpoint 3:** `cargo check` + `cargo test` green (`>99%` 6-DOF solve rate); dragging the 3D target gizmo articulates the arm smoothly across `Speed`, `Distance`, and `Manip1..3` modes.
+- [x] **Task 8:** Implement `ik/error.rs` & `ik/kdl_rr.rs` (6D pose twist error, SVD/DLS pseudoinverse, $2\pi$ limit wrapping, stall detection & random restarts)
+- [x] **Task 9:** Implement `ik/nl_opt.rs`, `ik/metrics.rs` & `ik/trac_ik.rs` (active-set box optimizer, Tsai-penalized `Manip1..3`, concurrent `std::thread::scope` dual-solver race) + 100-pose benchmark tests
+- [x] **Task 10:** Spawn top-level `IkTargetMarker` with `transform-gizmo-bevy` 6-DOF handles and wire live IK solving + telemetry into `Joint Jog & IK` and `statusbar.rs`
+- **Checkpoint 3:** [x] `cargo check` + `cargo test` green (`>99%` 6-DOF solve rate); dragging the 3D target gizmo articulates the arm smoothly across `Speed`, `Distance`, and `Manip1..3` modes.
 
 ### Milestone 4: MELFA-BASIC Parser, `FixedUpdate` Runner & Motion Telemetry
 - [ ] **Task 11:** Implement `melfa/ast.rs` & `melfa/parser.rs` (line-mapped lexer/parser for poses, `P_CURR`, `MOV`, `MVS`, `SPD`, `OVRD`, `DLY`, `HOPEN`/`HCLOSE`, `*LABEL`/`GOTO`, `FOR`/`NEXT`) + parser unit tests

@@ -79,7 +79,7 @@ impl egui_dock::TabViewer for TabViewer<'_> {
             self.added_tab = Some((node, Tab::CadMeshes));
             ui.close();
         }
-        if ui.button("Joint Jog & Pose").clicked() {
+        if ui.button("Joint Jog & IK").clicked() {
             self.added_tab = Some((node, Tab::JointJog));
             ui.close();
         }

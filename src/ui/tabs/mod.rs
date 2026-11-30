@@ -30,7 +30,7 @@ impl Tab {
             Tab::SimulationView => "3D Viewport".into(),
             Tab::DhParameters => "DH Parameters".into(),
             Tab::CadMeshes => "CAD Link Meshes".into(),
-            Tab::JointJog => "Joint Jog & Pose".into(),
+            Tab::JointJog => "Joint Jog & IK".into(),
             Tab::Plot(state) => state.title.clone().into(),
             Tab::Hierarchy => "Hierarchy".into(),
             Tab::Inspector => "Inspector".into(),

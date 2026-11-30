@@ -111,7 +111,7 @@ pub fn show_menubar(ui: &mut egui::Ui, dock_layout: &mut DockLayout, world: &mut
                 focus_or_open_tab(state, |t| matches!(t, Tab::CadMeshes), Tab::CadMeshes);
                 *close = true;
             }
-            if ui.button("Joint Jog & Pose").clicked() {
+            if ui.button("Joint Jog & IK").clicked() {
                 focus_or_open_tab(state, |t| matches!(t, Tab::JointJog), Tab::JointJog);
                 *close = true;
             }

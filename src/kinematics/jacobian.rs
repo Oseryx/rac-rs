@@ -4,9 +4,118 @@
 //! and rows `3..6` are spatial angular velocity sensitivity $J_\omega$ (`rad/rad` or `0`)
 //! expressed in Base Frame $F_0$.
 
-use nalgebra::{DMatrix, Vector3};
+use nalgebra::{DMatrix, Isometry3, Matrix6, Vector3, Vector6};
 
 use crate::kinematics::dh::{DhConvention, FkChainResult, JointType, KinematicChain};
+
+/// Stack-allocated $6 \times N$ Jacobian buffer (`N <= 16`) eliminating all inner-loop heap allocations during IK.
+#[derive(Clone, Copy)]
+pub struct StackJacobian {
+    pub dof: usize,
+    pub cols: [[f64; 6]; 16],
+}
+
+impl StackJacobian {
+    pub const MAX_DOF: usize = 16;
+
+    pub fn zeros(dof: usize) -> Self {
+        Self {
+            dof,
+            cols: [[0.0; 6]; Self::MAX_DOF],
+        }
+    }
+
+    /// Computes symmetric $J J^T + \lambda^2 I_6$ directly into a stack `Matrix6<f64>`.
+    #[inline]
+    pub fn jjt_damped(&self, lambda_sq: f64) -> Matrix6<f64> {
+        let mut m = Matrix6::zeros();
+        for c in 0..self.dof {
+            let col = &self.cols[c];
+            for r1 in 0..6 {
+                let v1 = col[r1];
+                for r2 in r1..6 {
+                    m[(r1, r2)] += v1 * col[r2];
+                }
+            }
+        }
+        for r1 in 0..6 {
+            m[(r1, r1)] += lambda_sq;
+            for r2 in (r1 + 1)..6 {
+                m[(r2, r1)] = m[(r1, r2)];
+            }
+        }
+        m
+    }
+
+    /// Computes $out = J^T v$ without heap allocation.
+    #[inline]
+    pub fn mul_t_vec6(&self, v: &Vector6<f64>, out: &mut [f64]) {
+        for (c, slot) in out.iter_mut().enumerate().take(self.dof) {
+            let col = &self.cols[c];
+            *slot = col[0] * v[0]
+                + col[1] * v[1]
+                + col[2] * v[2]
+                + col[3] * v[3]
+                + col[4] * v[4]
+                + col[5] * v[5];
+        }
+    }
+}
+
+/// Zero-allocation FK + base-frame Geometric Jacobian evaluator for chains up to 16 DOF.
+pub fn evaluate_tcp_and_stack_jacobian(
+    chain: &KinematicChain,
+    q: &[f64],
+    jac_out: Option<&mut StackJacobian>,
+) -> Isometry3<f64> {
+    let dof = chain.dof();
+    if dof > StackJacobian::MAX_DOF {
+        return chain.forward_kinematics(q).tcp_transform;
+    }
+
+    let Some(jac) = jac_out else {
+        let mut current = Isometry3::identity();
+        for (i, joint) in chain.joints.iter().enumerate() {
+            let qi = q.get(i).copied().unwrap_or(0.0);
+            current *= joint.local_transform(chain.convention, qi);
+        }
+        return current * chain.tcp_offset.to_isometry();
+    };
+
+    let mut axes_pos = [Vector3::zeros(); StackJacobian::MAX_DOF + 1];
+    let mut axes_z = [Vector3::z(); StackJacobian::MAX_DOF + 1];
+    let mut current = Isometry3::identity();
+
+    for (i, joint) in chain.joints.iter().enumerate() {
+        let qi = q.get(i).copied().unwrap_or(0.0);
+        current *= joint.local_transform(chain.convention, qi);
+        axes_pos[i + 1] = current.translation.vector;
+        axes_z[i + 1] = current.rotation * Vector3::z();
+    }
+
+    let tcp_iso = current * chain.tcp_offset.to_isometry();
+    let p_ee = tcp_iso.translation.vector;
+    jac.dof = dof;
+
+    for (col, joint) in chain.joints.iter().enumerate() {
+        let idx = match chain.convention {
+            DhConvention::Standard => col,
+            DhConvention::Modified => col + 1,
+        };
+        let z_axis = axes_z[idx];
+        match joint.joint_type {
+            JointType::Revolute => {
+                let j_v = z_axis.cross(&(p_ee - axes_pos[idx]));
+                jac.cols[col] = [j_v.x, j_v.y, j_v.z, z_axis.x, z_axis.y, z_axis.z];
+            }
+            JointType::Prismatic => {
+                jac.cols[col] = [z_axis.x, z_axis.y, z_axis.z, 0.0, 0.0, 0.0];
+            }
+        }
+    }
+
+    tcp_iso
+}
 
 /// Computes the $6 \times N$ Geometric Jacobian in Base Frame $F_0$ from a precomputed [`FkChainResult`].
 ///

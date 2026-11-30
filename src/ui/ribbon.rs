@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use crate::ik::{IkTargetState, metrics::TracIkSolveType};
 use crate::kinematics::{RobotState, dh::DhConvention, presets::BuiltinPreset};
 use crate::scene::{GridSettings, camera::PanOrbitCamera, visuals::SceneViewSettings};
 
@@ -41,6 +42,7 @@ pub fn show_ribbon(ui: &mut egui::Ui, world: &mut World) {
             load_preset_and_frame_camera(world, preset);
         }
 
+        let mut home_clicked = false;
         if let Some(mut robot) = world.get_resource_mut::<RobotState>() {
             if ui
                 .button("Home")
@@ -48,6 +50,7 @@ pub fn show_ribbon(ui: &mut egui::Ui, world: &mut World) {
                 .clicked()
             {
                 robot.reset_home();
+                home_clicked = true;
             }
 
             ui.separator();
@@ -71,6 +74,14 @@ pub fn show_ribbon(ui: &mut egui::Ui, world: &mut World) {
             }
         }
 
+        if home_clicked {
+            world.resource_scope::<IkTargetState, _>(|world, mut ik| {
+                if let Some(robot) = world.get_resource::<RobotState>() {
+                    ik.snap_to_current_tcp(robot);
+                }
+            });
+        }
+
         ui.separator();
 
         // 3. Viewport Overlays
@@ -83,6 +94,21 @@ pub fn show_ribbon(ui: &mut egui::Ui, world: &mut World) {
             ui.toggle_value(&mut view.show_skeleton, "Skeleton");
             ui.toggle_value(&mut view.show_cad_meshes, "CAD");
         }
+        if let Some(mut ik) = world.get_resource_mut::<IkTargetState>() {
+            ui.toggle_value(&mut ik.show_target_gizmo, "Gizmo")
+                .on_hover_text("Toggle 3D interactive IK target gizmo");
+
+            ui.separator();
+            ui.label("IK:");
+            egui::ComboBox::from_id_salt("ribbon_ik_mode")
+                .width(155.0)
+                .selected_text(ik.solve_type.label())
+                .show_ui(ui, |ui| {
+                    for mode in TracIkSolveType::ALL {
+                        ui.selectable_value(&mut ik.solve_type, mode, mode.label());
+                    }
+                });
+        }
     });
 }
 
@@ -91,6 +117,11 @@ pub fn load_preset_and_frame_camera(world: &mut World, preset: BuiltinPreset) {
         robot.load_preset(preset);
     }
     crate::cad_loader::load_bundled_cad_for_preset(world, preset);
+    world.resource_scope::<IkTargetState, _>(|world, mut ik| {
+        if let Some(robot) = world.get_resource::<RobotState>() {
+            ik.snap_to_current_tcp(robot);
+        }
+    });
 
     let (focus_h, radius) = preset.camera_framing();
     let mut cam_q = world.query::<(&mut Transform, &mut PanOrbitCamera)>();

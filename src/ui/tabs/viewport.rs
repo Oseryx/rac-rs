@@ -24,6 +24,9 @@ pub fn show(ui: &mut egui::Ui, world: &mut World) -> bool {
             ui.toggle_value(&mut view.show_skeleton, "Skeleton");
             ui.toggle_value(&mut view.show_cad_meshes, "CAD");
         }
+        if let Some(mut ik) = world.get_resource_mut::<crate::ik::IkTargetState>() {
+            ui.toggle_value(&mut ik.show_target_gizmo, "Gizmo");
+        }
 
         ui.separator();
 
