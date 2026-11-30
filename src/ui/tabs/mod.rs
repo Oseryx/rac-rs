@@ -1,38 +1,47 @@
 use bevy::ecs::{resource::Resource, world::World};
 use bevy_inspector_egui::bevy_inspector::hierarchy::SelectedEntities;
 use egui_dock::{DockState, NodeIndex};
+use serde::{Deserialize, Serialize};
 
+pub mod dh_panel;
 pub mod hierarchy;
 pub mod inspector;
+pub mod jog_ik_panel;
 pub mod plot;
 pub mod viewport;
 
 use self::plot::PlotTabState;
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Tab {
     SimulationView,
+    DhParameters,
+    JointJog,
+    Plot(PlotTabState),
     Hierarchy,
     Inspector,
-    Plot(PlotTabState),
 }
 
 impl Tab {
     pub fn title(&self) -> egui::WidgetText {
         match self {
+            Tab::SimulationView => "3D Viewport".into(),
+            Tab::DhParameters => "DH Parameters".into(),
+            Tab::JointJog => "Joint Jog & Pose".into(),
+            Tab::Plot(state) => state.title.clone().into(),
             Tab::Hierarchy => "Hierarchy".into(),
             Tab::Inspector => "Inspector".into(),
-            Tab::Plot(state) => state.title.clone().into(),
-            Tab::SimulationView => "Perspective View".into(),
         }
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, world: &mut World) {
         match self {
+            Tab::SimulationView => viewport::show(ui, world),
+            Tab::DhParameters => dh_panel::show(ui, world),
+            Tab::JointJog => jog_ik_panel::show(ui, world),
+            Tab::Plot(state) => plot::show(ui, world, state),
             Tab::Hierarchy => hierarchy::show(ui, world),
             Tab::Inspector => inspector::show(ui, world),
-            Tab::Plot(state) => plot::show(ui, world, state),
-            Tab::SimulationView => viewport::show(ui, world),
         }
     }
 }
@@ -41,7 +50,6 @@ impl Tab {
 pub struct DockLayout {
     pub state: DockState<Tab>,
     pub open_menu: Option<&'static str>,
-    pub open_ribbon_menu: Option<&'static str>,
     pub viewport_rect: egui::Rect,
     pub pointer_in_viewport: bool,
     pub selected_entities: SelectedEntities,
@@ -54,23 +62,43 @@ impl Default for DockLayout {
 
         let [left_pane, _right_pane] = tree.split_right(
             NodeIndex::root(),
-            0.75,
-            vec![Tab::Hierarchy, Tab::Inspector],
+            0.68,
+            vec![Tab::JointJog, Tab::Hierarchy, Tab::Inspector],
         );
 
-        let [_top_viewport, _bottom_plot] = tree.split_below(
+        let [_top_viewport, _bottom_tables] = tree.split_below(
             left_pane,
-            0.65,
-            vec![Tab::Plot(PlotTabState::new("Probe Plot"))],
+            0.64,
+            vec![
+                Tab::DhParameters,
+                Tab::Plot(PlotTabState::new("Motion Telemetry")),
+            ],
         );
 
         Self {
             state,
             open_menu: None,
-            open_ribbon_menu: None,
             viewport_rect: egui::Rect::NOTHING,
             pointer_in_viewport: false,
             selected_entities: SelectedEntities::default(),
         }
+    }
+}
+
+/// Focuses an existing tab matching `predicate`, or appends `new_tab` to the focused leaf.
+pub fn focus_or_open_tab(
+    state: &mut DockState<Tab>,
+    predicate: impl Fn(&Tab) -> bool,
+    new_tab: Tab,
+) {
+    let found = state
+        .iter_all_tabs()
+        .find(|(_, t)| predicate(t))
+        .map(|(path, _)| path);
+    if let Some(path) = found {
+        state.set_focused_node_and_surface(path.node_path());
+        let _ = state.set_active_tab(path);
+    } else {
+        state.main_surface_mut().push_to_focused_leaf(new_tab);
     }
 }

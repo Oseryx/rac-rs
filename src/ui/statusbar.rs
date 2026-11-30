@@ -1,3 +1,4 @@
+use crate::kinematics::RobotState;
 use crate::scene::GridSettings;
 use bevy::prelude::*;
 use sysinfo::{ProcessesToUpdate, System, get_current_pid};
@@ -59,11 +60,30 @@ pub fn show_statusbar(ui: &mut egui::Ui, world: &mut World) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 12.0;
 
-        ui.label("Status: Ready");
+        if let Some(robot) = world.get_resource::<RobotState>() {
+            ui.label(format!(
+                "Robot: {} ({}-DOF • {})",
+                robot.chain.name,
+                robot.chain.dof(),
+                robot.chain.convention.label()
+            ));
+            ui.separator();
+            let p = robot.tcp_pose.xyz_mm;
+            ui.label(
+                egui::RichText::new(format!(
+                    "TCP: ({:+.1}, {:+.1}, {:+.1}) mm",
+                    p[0], p[1], p[2]
+                ))
+                .monospace(),
+            );
+        } else {
+            ui.label("Status: Ready");
+        }
+
         ui.separator();
 
         if let Some(grid) = world.get_resource::<GridSettings>() {
-            ui.label(format!("Mesh Size: {:.2} um", grid.cell_size));
+            ui.label(format!("Grid: {:.2} m", grid.cell_size));
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -83,7 +103,7 @@ pub fn show_statusbar(ui: &mut egui::Ui, world: &mut World) {
             }
 
             ui.separator();
-            ui.label("FDTD Layout Mode");
+            ui.label("Z-Up Robotics Mode");
         });
     });
 }

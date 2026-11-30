@@ -44,47 +44,45 @@ impl egui_dock::TabViewer for TabViewer<'_> {
     }
 
     fn context_menu(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab, _node: egui_dock::NodePath) {
-        ui.set_min_width(120.0);
-        ui.label(egui::RichText::new("Tab Settings").strong());
+        ui.set_min_width(130.0);
+        ui.label(egui::RichText::new("Panel Options").strong());
         ui.separator();
 
-        match tab {
-            Tab::Plot(state) => {
-                ui.checkbox(&mut state.show_legend, "Show Legend");
-            }
-            Tab::SimulationView => {
-                ui.label("Projection Settings");
-            }
-            Tab::Inspector => {
-                ui.label("Inspector Options");
-            }
-            Tab::Hierarchy => {
-                ui.label("Hierarchy Options");
-            }
+        if let Tab::Plot(state) = tab {
+            ui.checkbox(&mut state.show_legend, "Show Legend");
+            ui.separator();
         }
 
-        ui.separator();
-        if ui.button("Close Tab").clicked() {
+        if ui.button("Close Panel").clicked() {
             ui.close();
         }
     }
 
     fn add_popup(&mut self, ui: &mut egui::Ui, node: egui_dock::NodePath) {
-        ui.set_min_width(130.0);
-        if ui.button("Plot Monitor").clicked() {
-            self.added_tab = Some((node, Tab::Plot(PlotTabState::new("Monitor"))));
+        ui.set_min_width(150.0);
+        if ui.button("3D Viewport").clicked() {
+            self.added_tab = Some((node, Tab::SimulationView));
             ui.close();
         }
-        if ui.button("Inspector").clicked() {
-            self.added_tab = Some((node, Tab::Inspector));
+        if ui.button("DH Parameters").clicked() {
+            self.added_tab = Some((node, Tab::DhParameters));
             ui.close();
         }
+        if ui.button("Joint Jog & Pose").clicked() {
+            self.added_tab = Some((node, Tab::JointJog));
+            ui.close();
+        }
+        if ui.button("Motion Telemetry").clicked() {
+            self.added_tab = Some((node, Tab::Plot(PlotTabState::new("Motion Telemetry"))));
+            ui.close();
+        }
+        ui.separator();
         if ui.button("Hierarchy").clicked() {
             self.added_tab = Some((node, Tab::Hierarchy));
             ui.close();
         }
-        if ui.button("Perspective View").clicked() {
-            self.added_tab = Some((node, Tab::SimulationView));
+        if ui.button("Inspector").clicked() {
+            self.added_tab = Some((node, Tab::Inspector));
             ui.close();
         }
     }
@@ -115,9 +113,9 @@ pub fn show_ui_system(world: &mut World) {
             show_menubar(ui, &mut dock_layout, world);
         });
 
-        // 2. Ribbon Tool Menu Bar (Lumerical style with dropdowns)
+        // 2. Compact Robotics Ribbon Bar
         egui::Panel::top("ribbon_bar").show_inside(&mut ui, |ui| {
-            show_ribbon(ui, &mut dock_layout);
+            show_ribbon(ui, world);
         });
 
         // 3. Bottom Status Bar
@@ -139,18 +137,18 @@ pub fn show_ui_system(world: &mut World) {
                 let is_empty = dock_layout.state.main_surface().is_empty();
 
                 if is_empty {
-                    // Paint solid background only when all tabs are closed
-                    ui.painter().rect_filled(ui.max_rect(), 0.0, ui.visuals().window_fill());
+                    ui.painter()
+                        .rect_filled(ui.max_rect(), 0.0, ui.visuals().window_fill());
 
                     ui.centered_and_justified(|ui| {
                         ui.vertical_centered(|ui| {
                             ui.label(
-                                egui::RichText::new("No active tabs")
+                                egui::RichText::new("No active panels")
                                     .size(16.0)
                                     .color(egui::Color32::from_gray(140)),
                             );
                             ui.add_space(10.0);
-                            if ui.button("Open Perspective View").clicked() {
+                            if ui.button("Open 3D Viewport").clicked() {
                                 dock_layout
                                     .state
                                     .main_surface_mut()

@@ -18,11 +18,26 @@ pub struct PanOrbitCamera {
 impl Default for PanOrbitCamera {
     fn default() -> Self {
         Self {
-            focus: Vec3::new(0.0, 0.5, 0.0),
-            radius: 8.0,
-            pitch: 0.3,
-            yaw: 0.5,
+            focus: Vec3::new(0.0, 0.45, 0.0),
+            radius: 1.8,
+            pitch: 0.35,
+            yaw: 0.65,
         }
+    }
+}
+
+impl PanOrbitCamera {
+    pub fn apply_to_transform(&self, transform: &mut Transform) {
+        let rotation =
+            Quat::from_axis_angle(Vec3::Y, self.yaw) * Quat::from_axis_angle(Vec3::X, self.pitch);
+        transform.rotation = rotation;
+        transform.translation = self.focus + rotation * Vec3::new(0.0, 0.0, self.radius);
+    }
+
+    pub fn frame(&mut self, focus_height_m: f32, radius_m: f32, transform: &mut Transform) {
+        self.focus = Vec3::new(0.0, focus_height_m, 0.0);
+        self.radius = radius_m.clamp(0.2, 50.0);
+        self.apply_to_transform(transform);
     }
 }
 

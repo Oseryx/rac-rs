@@ -1,6 +1,11 @@
 use bevy::prelude::*;
 
-use crate::ui::tabs::{DockLayout, Tab, plot::PlotTabState};
+use crate::kinematics::{RobotState, presets::BuiltinPreset};
+use crate::scene::camera::PanOrbitCamera;
+use crate::ui::{
+    ribbon::load_preset_and_frame_camera,
+    tabs::{DockLayout, Tab, focus_or_open_tab, plot::PlotTabState},
+};
 
 pub fn menu_button<R>(
     ui: &mut egui::Ui,
@@ -28,7 +33,7 @@ pub fn menu_button<R>(
             .order(egui::Order::Foreground)
             .show(ui.ctx(), |ui| {
                 egui::Frame::menu(ui.style()).show(ui, |ui| {
-                    ui.set_min_width(140.0);
+                    ui.set_min_width(170.0);
                     result = Some(add_contents(ui, &mut should_close));
                 });
             });
@@ -37,14 +42,12 @@ pub fn menu_button<R>(
             *open_menu = None;
         }
 
-        if ui.input(|i| i.pointer.any_pressed()) {
-            if let Some(click_pos) = ui.input(|i| i.pointer.interact_pos()) {
-                if !button.rect.contains(click_pos)
-                    && !area_response.response.rect.contains(click_pos)
-                {
-                    *open_menu = None;
-                }
-            }
+        if ui.input(|i| i.pointer.any_pressed())
+            && let Some(click_pos) = ui.input(|i| i.pointer.interact_pos())
+            && !button.rect.contains(click_pos)
+            && !area_response.response.rect.contains(click_pos)
+        {
+            *open_menu = None;
         }
 
         if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
@@ -55,16 +58,20 @@ pub fn menu_button<R>(
     result
 }
 
-pub fn show_menubar(
-    ui: &mut egui::Ui,
-    dock_layout: &mut DockLayout,
-    world: &mut World,
-) {
+pub fn show_menubar(ui: &mut egui::Ui, dock_layout: &mut DockLayout, world: &mut World) {
     ui.horizontal(|ui| {
         menu_button(ui, "File", &mut dock_layout.open_menu, |ui, close| {
-            if ui.button("New Simulation").clicked() { *close = true; }
-            if ui.button("Open Layout...").clicked() { *close = true; }
-            if ui.button("Save Layout").clicked() { *close = true; }
+            if ui.button("New Empty Manipulator").clicked() {
+                if let Some(mut robot) = world.get_resource_mut::<RobotState>() {
+                    robot.chain.name = "Custom Manipulator".into();
+                    robot.chain.joints.clear();
+                    robot.joint_positions.clear();
+                    robot.active_preset = None;
+                    robot.structure_generation = robot.structure_generation.wrapping_add(1);
+                    robot.refresh_kinematics();
+                }
+                *close = true;
+            }
             ui.separator();
             if ui.button("Quit").clicked() {
                 world.write_message(AppExit::Success);
@@ -72,67 +79,71 @@ pub fn show_menubar(
             }
         });
 
-        menu_button(ui, "Edit", &mut dock_layout.open_menu, |ui, close| {
-            if ui.button("Undo").clicked() { *close = true; }
-            if ui.button("Redo").clicked() { *close = true; }
-        });
-
-        menu_button(ui, "Add Tab", &mut dock_layout.open_menu, |ui, close| {
-            if ui.button("Plot Monitor").clicked() {
-                let count = dock_layout
-                    .state
-                    .iter_all_tabs()
-                    .filter(|(_, tab)| matches!(tab, Tab::Plot(_)))
-                    .count();
-                let title = format!("Monitor {}", count + 1);
-                dock_layout
-                    .state
-                    .main_surface_mut()
-                    .push_to_focused_leaf(Tab::Plot(PlotTabState::new(title)));
-                *close = true;
-            }
-
-            if ui.button("Inspector").clicked() {
-                dock_layout
-                    .state
-                    .main_surface_mut()
-                    .push_to_focused_leaf(Tab::Inspector);
-                *close = true;
-            }
-
-            if ui.button("Hierarchy").clicked() {
-                dock_layout
-                    .state
-                    .main_surface_mut()
-                    .push_to_focused_leaf(Tab::Hierarchy);
-                *close = true;
-            }
-
-            if ui.button("Perspective View").clicked() {
-                dock_layout
-                    .state
-                    .main_surface_mut()
-                    .push_to_focused_leaf(Tab::SimulationView);
-                *close = true;
+        menu_button(ui, "Presets", &mut dock_layout.open_menu, |ui, close| {
+            for preset in BuiltinPreset::ALL {
+                if ui.button(preset.display_name()).clicked() {
+                    load_preset_and_frame_camera(world, preset);
+                    *close = true;
+                }
             }
         });
 
-        menu_button(ui, "Simulation", &mut dock_layout.open_menu, |ui, close| {
-            if ui.button("Run Simulation").clicked() {
+        menu_button(ui, "Panels", &mut dock_layout.open_menu, |ui, close| {
+            let state = &mut dock_layout.state;
+            if ui.button("3D Viewport").clicked() {
+                focus_or_open_tab(state, |t| matches!(t, Tab::SimulationView), Tab::SimulationView);
+                *close = true;
+            }
+            if ui.button("DH Parameters").clicked() {
+                focus_or_open_tab(state, |t| matches!(t, Tab::DhParameters), Tab::DhParameters);
+                *close = true;
+            }
+            if ui.button("Joint Jog & Pose").clicked() {
+                focus_or_open_tab(state, |t| matches!(t, Tab::JointJog), Tab::JointJog);
+                *close = true;
+            }
+            if ui.button("Motion Telemetry Plot").clicked() {
+                focus_or_open_tab(
+                    state,
+                    |t| matches!(t, Tab::Plot(_)),
+                    Tab::Plot(PlotTabState::new("Motion Telemetry")),
+                );
+                *close = true;
+            }
+            ui.separator();
+            if ui.button("ECS Hierarchy").clicked() {
+                focus_or_open_tab(state, |t| matches!(t, Tab::Hierarchy), Tab::Hierarchy);
+                *close = true;
+            }
+            if ui.button("ECS Inspector").clicked() {
+                focus_or_open_tab(state, |t| matches!(t, Tab::Inspector), Tab::Inspector);
                 *close = true;
             }
         });
 
         menu_button(ui, "View", &mut dock_layout.open_menu, |ui, close| {
-            if ui.button("Reset Layout").clicked() {
+            if ui.button("Frame Active Robot").clicked() {
+                let (focus_h, radius) = world
+                    .get_resource::<RobotState>()
+                    .and_then(|r| r.active_preset)
+                    .map(|p| p.camera_framing())
+                    .unwrap_or((0.45, 1.8));
+                let mut cam_q = world.query::<(&mut Transform, &mut PanOrbitCamera)>();
+                if let Ok((mut tf, mut pan_orbit)) = cam_q.single_mut(world) {
+                    pan_orbit.frame(focus_h, radius, &mut tf);
+                }
+                *close = true;
+            }
+            if ui.button("Reset Default Dock Layout").clicked() {
                 dock_layout.state = DockLayout::default().state;
                 *close = true;
             }
         });
 
         menu_button(ui, "Help", &mut dock_layout.open_menu, |ui, close| {
-            if ui.button("Documentation").clicked() { *close = true; }
-            if ui.button("About Maxwell.rs").clicked() { *close = true; }
+            if ui.button("About rac-rs").clicked() {
+                *close = true;
+            }
         });
     });
 }
